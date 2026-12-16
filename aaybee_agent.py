@@ -2,13 +2,10 @@ import streamlit as st
 import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
-import urllib.request
-import urllib.parse
 import json
 import time
 import os
 import base64
-import re
 
 st.set_page_config(page_title="AB", layout="wide", initial_sidebar_state="collapsed")
 
@@ -36,9 +33,6 @@ def save_persistent_data():
                 item = {"role": m["role"], "content": m["content"]}
                 if m.get("image_b64"):
                     item["image_b64"] = m["image_b64"]
-                if m.get("motion_frames"):
-                    item["motion_frames"] = m["motion_frames"]
-                    item["motion_dur"] = m.get("motion_dur", 6)
                 clean_msgs.append(item)
             clean_chats[k] = clean_msgs
         with open(HISTORY_FILE, "w", encoding="utf-8") as f:
@@ -81,10 +75,6 @@ if "active_view" not in st.session_state:
     st.session_state.active_view = "chat"
 if "uploaded_context" not in st.session_state:
     st.session_state.uploaded_context = None
-if "runtime_openai_key" not in st.session_state:
-    st.session_state.runtime_openai_key = st.secrets.get("OPENAI_API_KEY", "").strip()
-if "runtime_hf_token" not in st.session_state:
-    st.session_state.runtime_hf_token = st.secrets.get("HF_TOKEN", "").strip()
 
 for cname in list(st.session_state.chats.keys()):
     if cname not in st.session_state.chat_meta:
@@ -417,183 +407,70 @@ def get_ai_client(key):
 ai_client = get_ai_client(GEMINI_API_KEY)
 
 # ==========================================
-# ALL SPECIALIZED AGENTS
+# OFFICIAL GEMINI AGENTS (VEO 3.1 + NANO BANANA PRO + IMAGEN 3)
 # ==========================================
 AGENT_PROFILES = {
     "Auto DeepThink Router": "Think deeply first to understand user intent, realism, and nuances. Deliver sharp, authentic, high-caliber results.",
-    "GPT-5.6 Sol": "Operating in GPT-5.6 Sol mode: radiant clarity, ultra-fast creative synthesis, warm executive articulation.",
-    "GPT-5.6 Terra": "Operating in GPT-5.6 Terra mode: deeply grounded, practical, data-driven, structured real-world execution.",
-    "GPT-5.6 Luna": "Operating in GPT-5.6 Luna mode: calm, intuitive, reflective, nuanced communication and emotional intelligence.",
-    "GPT-5.5": "Operating in GPT-5.5 flagship mode: multi-step deep reasoning, high-precision synthesis, crisp executive delivery.",
-    "GPT-5.4": "Operating in GPT-5.4 mode: balanced analytical speed and structured problem solving.",
-    "GPT-5.3": "Operating in GPT-5.3 mode: clear, direct, structured answers.",
-    "GPT-5.2": "Operating in GPT-5.2 mode: reliable, articulate, concise responses.",
-    "GPT-5.1": "Operating in GPT-5.1 mode: sharp conversational intelligence and clean formatting.",
-    "GPT-5": "Operating in GPT-5 mode: comprehensive reasoning and versatile task execution.",
-    "GPT-4o": "Operating in GPT-4o omni-mode: fast, natural, conversational, multi-domain assistant.",
-    "GPT-4": "Operating in GPT-4 classic mode: methodical, thorough, disciplined responses.",
-    "GPT-3.5": "Operating in GPT-3.5 turbo mode: instant, lightweight, ultra-brief replies.",
-    "Gemini Nano": "Gemini Nano (on-device ultra-fast mode): reply in 1 to 2 crisp, instant sentences.",
+    "Veo 3.1 (Gemini Official Video)": "Google Veo 3.1 native cinema & real-world video engine.",
+    "Nano Banana Pro (Gemini Official Image)": "Google Nano Banana Pro (gemini-3-pro-image-preview) & Imagen 3 native camera engine.",
     "Gemini Deep Research": "Gemini Deep Research agent: deliver comprehensive, multi-angle, structured research reports and use live web search when needed.",
     "Gemini Deep Think": "Gemini Deep Think mode: break down complex problems step-by-step with rigorous logic before giving the final answer.",
-    "Nano Banana 3 / Imagen 3 / FLUX": "Photorealistic camera-grade image engine: generate real unedited camera photos.",
-    "Veo 3.1 / Sora 2 / Wan 2.1 (Video)": "Native real-world video engine: generate authentic smartphone/cinema MP4 videos.",
+    "Gemini Nano": "Gemini Nano (on-device ultra-fast mode): reply in 1 to 2 crisp, instant sentences.",
     "Lyria 3.5 / Lyria 4 (Music)": "Lyria 3.5 / Lyria 4 music composer: create complete song lyrics, tempo/BPM, instrumentation, and audio generation prompts.",
     "Genie": "Genie interactive world and app architect: build playable mini-games, interactive HTML/JS tools, and creative worlds."
 }
 
+def is_video_request(text: str) -> bool:
+    t = text.lower()
+    if "Veo" in st.session_state.active_agent_mode:
+        return True
+    vid_words = ["video", "reel", "clip", "veo", "mp4"]
+    act_words = ["bnao", "bna", "banao", "bana", "banado", "edit", "create", "generate", "make", "dikhao", "sec", "second"]
+    return any(w in t for w in vid_words) and (any(a in t for a in act_words) or len(t.split()) <= 10)
+
+def is_image_request(text: str) -> bool:
+    t = text.lower()
+    if "Nano Banana" in st.session_state.active_agent_mode:
+        return True
+    img_words = ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "sketch", "wallpaper", "logo"]
+    act_words = ["bnao", "bna", "banao", "bana", "banado", "edit", "create", "generate", "make", "design", "dikhao", "show", "change", "badlo"]
+    return any(w in t for w in img_words) and (any(a in t for a in act_words) or len(t.split()) <= 8)
+
 def auto_detect_agent(user_text: str) -> str:
     if st.session_state.active_agent_mode != "Auto DeepThink Router":
         return st.session_state.active_agent_mode
+    if is_video_request(user_text):
+        return "Veo 3.1 (Gemini Official Video)"
+    if is_image_request(user_text):
+        return "Nano Banana Pro (Gemini Official Image)"
     t = user_text.lower()
-    if is_video_request(t):
-        return "Veo 3.1 / Sora 2 / Wan 2.1 (Video)"
-    if is_image_request(t):
-        return "Nano Banana 3 / Imagen 3 / FLUX"
     if any(w in t for w in ["song", "music", "gaana", "lyrics", "beat", "melody", "lyria"]):
         return "Lyria 3.5 / Lyria 4 (Music)"
     if any(w in t for w in ["game", "genie", "interactive", "html", "portal", "app banao", "app bnao"]):
         return "Genie"
     if any(w in t for w in ["research", "deep", "report", "detail mein", "analysis", "compare"]):
         return "Gemini Deep Research"
-    if st.session_state.think_harder:
-        return "Gemini Deep Think"
-    return "GPT-5.6 Sol"
+    return "Gemini Deep Think"
 
-# ==========================================
-# FLEXIBLE INTENT MATCHING ("bnao", "bna", "banao", "bana", "create", "edit", etc.)
-# ==========================================
-def is_video_request(text: str) -> bool:
-    t = text.lower()
-    if "Video" in st.session_state.active_agent_mode:
-        return True
-    vid_words = ["video", "reel", "clip", "veo", "sora", "mp4", "animation"]
-    act_words = ["bnao", "bna", "banao", "bana", "banado", "edit", "create", "generate", "make", "dikhao", "sec", "second"]
-    return any(w in t for w in vid_words) and (any(a in t for a in act_words) or len(t.split()) <= 10)
-
-def is_image_request(text: str) -> bool:
-    t = text.lower()
-    if "Imagen" in st.session_state.active_agent_mode or "Nano Banana" in st.session_state.active_agent_mode:
-        return True
-    img_words = ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "sketch", "wallpaper", "logo"]
-    act_words = ["bnao", "bna", "banao", "bana", "banado", "edit", "create", "generate", "make", "design", "dikhao", "show", "change", "badlo"]
-    return any(w in t for w in img_words) and (any(a in t for a in act_words) or len(t.split()) <= 8)
-
-def extract_duration_seconds(text: str) -> int:
-    m = re.search(r'(\d+)\s*(sec|second|s\b)', text.lower())
-    if m:
-        return max(4, min(int(m.group(1)), 60))
-    return 6
-
-def craft_authentic_smartphone_director_prompt(user_text: str) -> str:
-    for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
+def craft_realistic_prompt(user_text: str, is_video=False) -> str:
+    media_type = "handheld real-world smartphone video footage (shot on iPhone 16 Pro Max, natural physics, real ambient lighting, unedited realism, zero CGI)" if is_video else "raw 35mm / iPhone 16 Pro photograph (natural lighting, authentic textures, unedited realism, zero CGI)"
+    for m in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
-            res = ai_client.models.generate_content(
-                model=model_name,
-                contents=(
-                    "You are an elite mobile-cinematography director. Convert the user's idea into a hyper-realistic, "
-                    "authentic real-world smartphone camera prompt (28-40 words). Make it look 100% like real footage shot on an iPhone 16 Pro Max "
-                    "on location—natural handheld motion, authentic ambient lighting, real physics, raw unedited realism, zero CGI/AI plastic look. "
-                    "Output ONLY the English prompt.\n\n"
-                    f"User idea: {user_text}"
-                )
+            r = ai_client.models.generate_content(
+                model=m,
+                contents=f"Convert this user request into a vivid 30-word English prompt for {media_type}. Output ONLY the English prompt:\n{user_text}"
             )
-            if res.text:
-                return res.text.strip().strip('"')
+            if r.text:
+                return r.text.strip().strip('"')
         except Exception:
             continue
-    return f"Authentic handheld smartphone photo shot on iPhone 16 Pro Max, {user_text}, natural real-world lighting, raw realistic textures"
-
-def fetch_url_bytes(url: str):
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            return resp.read()
-    except Exception:
-        return None
+    return f"{media_type}: {user_text}"
 
 # ==========================================
-# MULTI-ENGINE PHOTO GENERATOR (WORKS WITH OR WITHOUT TOKEN)
+# OFFICIAL GEMINI NATIVE VIDEO ENGINE (VEO 3.1 / VEO 3 / VEO 2 — NO GIF FALLBACK)
 # ==========================================
-def generate_all_engine_photo(user_text: str, uploaded_img=None):
-    clean_prompt = craft_authentic_smartphone_director_prompt(user_text)
-
-    # 1) Google Imagen 3
-    try:
-        res = ai_client.models.generate_images(
-            model="imagen-3.0-generate-002",
-            prompt=clean_prompt,
-            config=types.GenerateImagesConfig(number_of_images=1, output_mime_type="image/jpeg")
-        )
-        if res.generated_images:
-            img_bytes = res.generated_images[0].image.image_bytes
-            return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8"), "engine": "Imagen 3"}
-    except Exception:
-        pass
-
-    # 2) Gemini Native Image
-    for img_model in ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]:
-        try:
-            contents_payload = [clean_prompt]
-            if uploaded_img is not None and (uploaded_img.type or "").startswith("image/"):
-                contents_payload.append(types.Part.from_bytes(data=uploaded_img.getvalue(), mime_type=uploaded_img.type))
-            res = ai_client.models.generate_content(
-                model=img_model,
-                contents=contents_payload,
-                config=types.GenerateContentConfig(response_modalities=["IMAGE"])
-            )
-            if res.candidates and res.candidates[0].content.parts:
-                for part in res.candidates[0].content.parts:
-                    if part.inline_data and part.inline_data.data:
-                        raw = part.inline_data.data
-                        return {"status": "ok", "bytes": raw, "b64": base64.b64encode(raw).decode("utf-8"), "engine": img_model}
-        except Exception:
-            continue
-
-    # 3) OpenAI GPT Image 1
-    oai_key = st.session_state.runtime_openai_key
-    if oai_key:
-        try:
-            from openai import OpenAI
-            oai = OpenAI(api_key=oai_key)
-            img_res = oai.images.generate(model="gpt-image-1", prompt=clean_prompt, size="1024x1024")
-            b64_data = img_res.data[0].b64_json
-            if b64_data:
-                return {"status": "ok", "bytes": base64.b64decode(b64_data), "b64": b64_data, "engine": "GPT Image 1"}
-        except Exception:
-            pass
-
-    # 4) Hugging Face FLUX.1-dev (if token provided)
-    hf_tok = st.session_state.runtime_hf_token
-    if hf_tok:
-        headers = {"Authorization": f"Bearer {hf_tok}", "Content-Type": "application/json"}
-        payload = json.dumps({"inputs": clean_prompt}).encode("utf-8")
-        for model_id in ["black-forest-labs/FLUX.1-dev", "black-forest-labs/FLUX.1-schnell"]:
-            try:
-                req = urllib.request.Request(f"https://router.huggingface.co/hf-inference/models/{model_id}", data=payload, headers=headers)
-                with urllib.request.urlopen(req, timeout=45) as resp:
-                    img_bytes = resp.read()
-                    if img_bytes and len(img_bytes) > 3000:
-                        return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8"), "engine": model_id.split("/")[-1]}
-            except Exception:
-                continue
-
-    # 5) Zero-Token Instant FLUX Fallback (Never Fails Even With Zero Extra Keys)
-    encoded = urllib.parse.quote(clean_prompt)
-    raw_fallback = fetch_url_bytes(f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model=flux&nologo=true")
-    if raw_fallback and len(raw_fallback) > 3000:
-        return {"status": "ok", "bytes": raw_fallback, "b64": base64.b64encode(raw_fallback).decode("utf-8"), "engine": "FLUX HD"}
-
-    return {"status": "error"}
-
-# ==========================================
-# MULTI-ENGINE VIDEO GENERATOR (VEO 3.1 + SORA 2 + WAN 2.1 + INSTANT MOTION VIDEO)
-# ==========================================
-def generate_all_engine_video(user_text: str, uploaded_file=None):
-    director_prompt = craft_authentic_smartphone_director_prompt(user_text)
-    duration = extract_duration_seconds(user_text)
-
-    # 1) Google Veo 3.1 / Veo 3 / Veo 2
+def generate_gemini_native_video(user_text: str, uploaded_file=None):
+    prompt = craft_realistic_prompt(user_text, is_video=True)
     image_input = None
     if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
         try:
@@ -601,154 +478,75 @@ def generate_all_engine_video(user_text: str, uploaded_file=None):
         except Exception:
             image_input = None
 
+    last_error = ""
     for veo_model in ["veo-3.1-generate-preview", "veo-3.0-generate-preview", "veo-2.0-generate-001"]:
         try:
             kwargs = {
                 "model": veo_model,
-                "prompt": director_prompt,
+                "prompt": prompt,
                 "config": types.GenerateVideosConfig(aspect_ratio="9:16", number_of_videos=1)
             }
             if image_input is not None:
                 kwargs["image"] = image_input
+
             op = ai_client.models.generate_videos(**kwargs)
-            for _ in range(20):
+            for _ in range(28):
                 if op.done:
                     break
                 time.sleep(2.5)
                 op = ai_client.operations.get(op)
+
             if op.done and op.response and op.response.generated_videos:
                 vid_obj = op.response.generated_videos[0].video
                 vid_bytes = ai_client.files.download(file=vid_obj)
-                return {"status": "mp4", "bytes": vid_bytes, "engine": veo_model}
-        except Exception:
+                return {"status": "ok", "bytes": vid_bytes, "model": veo_model}
+        except Exception as e:
+            last_error = f"[{veo_model}] {str(e)}"
             continue
 
-    # 2) OpenAI Sora 2
-    oai_key = st.session_state.runtime_openai_key
-    if oai_key:
+    return {"status": "error", "error": last_error}
+
+# ==========================================
+# OFFICIAL GEMINI NATIVE IMAGE ENGINE (NANO BANANA PRO + NANO BANANA + IMAGEN 3)
+# ==========================================
+def generate_gemini_native_image(user_text: str, uploaded_img=None):
+    prompt = craft_realistic_prompt(user_text, is_video=False)
+    last_error = ""
+
+    # 1) Nano Banana Pro & Nano Banana (Official Gemini Multimodal Image Models)
+    for nb_model in ["gemini-3-pro-image-preview", "gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]:
         try:
-            from openai import OpenAI
-            oai = OpenAI(api_key=oai_key)
-            job = oai.videos.create(model="sora-2", prompt=director_prompt, seconds="8", size="720x1280")
-            for _ in range(25):
-                status_obj = oai.videos.retrieve(job.id)
-                if status_obj.status == "completed":
-                    content = oai.videos.download_content(job.id)
-                    return {"status": "mp4", "bytes": content.read(), "engine": "OpenAI Sora 2"}
-                if status_obj.status == "failed":
-                    break
-                time.sleep(3)
-        except Exception:
-            pass
+            contents_payload = [prompt]
+            if uploaded_img is not None and (uploaded_img.type or "").startswith("image/"):
+                contents_payload.append(types.Part.from_bytes(data=uploaded_img.getvalue(), mime_type=uploaded_img.type))
+            res = ai_client.models.generate_content(
+                model=nb_model,
+                contents=contents_payload,
+                config=types.GenerateContentConfig(response_modalities=["IMAGE"])
+            )
+            if res.candidates and res.candidates[0].content.parts:
+                for part in res.candidates[0].content.parts:
+                    if part.inline_data and part.inline_data.data:
+                        raw = part.inline_data.data
+                        return {"status": "ok", "bytes": raw, "b64": base64.b64encode(raw).decode("utf-8"), "model": nb_model}
+        except Exception as e:
+            last_error = f"[{nb_model}] {str(e)}"
+            continue
 
-    # 3) Free Hugging Face Cloud Video (Wan 2.1 / LTX-Video)
-    hf_tok = st.session_state.runtime_hf_token
-    if hf_tok:
-        headers = {"Authorization": f"Bearer {hf_tok}", "Content-Type": "application/json"}
-        payload = json.dumps({"inputs": director_prompt}).encode("utf-8")
-        for model_id in ["Wan-AI/Wan2.1-T2V-14B", "Lightricks/LTX-Video"]:
-            try:
-                req = urllib.request.Request(f"https://router.huggingface.co/hf-inference/models/{model_id}", data=payload, headers=headers)
-                with urllib.request.urlopen(req, timeout=80) as resp:
-                    video_bytes = resp.read()
-                    if video_bytes and len(video_bytes) > 5000:
-                        return {"status": "mp4", "bytes": video_bytes, "engine": model_id.split("/")[-1]}
-            except Exception:
-                continue
+    # 2) Imagen 3 Official Model
+    try:
+        res = ai_client.models.generate_images(
+            model="imagen-3.0-generate-002",
+            prompt=prompt,
+            config=types.GenerateImagesConfig(number_of_images=1, output_mime_type="image/jpeg")
+        )
+        if res.generated_images:
+            img_bytes = res.generated_images[0].image.image_bytes
+            return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8"), "model": "imagen-3.0-generate-002"}
+    except Exception as e:
+        last_error = f"[imagen-3.0-generate-002] {str(e)}"
 
-    # 4) Zero-Token Instant Multi-Shot Cinematic Video Synthesizer (Always Delivers Playable + Downloadable Video)
-    frames = []
-    if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
-        b64 = base64.b64encode(uploaded_file.getvalue()).decode("utf-8")
-        frames.append(f"data:{uploaded_file.type};base64,{b64}")
-
-    for idx, angle in enumerate(["wide handheld angle", "dynamic action tracking shot", "close up dramatic angle"]):
-        if len(frames) >= 3:
-            break
-        encoded = urllib.parse.quote(f"{director_prompt}, {angle}")
-        raw = fetch_url_bytes(f"https://image.pollinations.ai/prompt/{encoded}?width=720&height=1280&model=flux&seed={idx+31}&nologo=true")
-        if raw and len(raw) > 3000:
-            frames.append(f"data:image/jpeg;base64,{base64.b64encode(raw).decode('utf-8')}")
-
-    return {"status": "motion", "frames": frames, "duration": duration}
-
-def render_motion_video_player(frames, dur=6):
-    frames_json = json.dumps(frames)
-    components.html(f"""
-    <div style="background:#0a0e1a;border-radius:22px;padding:12px;border:1px solid rgba(255,255,255,0.14);text-align:center;font-family:sans-serif;color:#fff;">
-        <canvas id="vidCanvas" width="360" height="540" style="width:100%;max-width:330px;border-radius:16px;background:#000;"></canvas>
-        <div style="margin-top:10px;display:flex;justify-content:center;gap:12px;align-items:center;">
-            <span id="timerLbl" style="font-size:12px;color:#93c5fd;">0.0s / {dur}.0s</span>
-            <a id="dlBtn" style="display:none;background:#2563eb;color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;text-decoration:none;font-weight:600;">Download Video</a>
-        </div>
-    </div>
-    <script>
-        const urls = {frames_json};
-        const totalSec = {dur};
-        const canvas = document.getElementById('vidCanvas');
-        const ctx = canvas.getContext('2d');
-        const timerLbl = document.getElementById('timerLbl');
-        const dlBtn = document.getElementById('dlBtn');
-        const imgs = [];
-        let loaded = 0;
-
-        if (!urls || urls.length === 0) {{
-            ctx.fillStyle = "#111827";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }} else {{
-            urls.forEach((src) => {{
-                const im = new Image();
-                im.onload = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
-                im.onerror = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
-                im.src = src;
-                imgs.push(im);
-            }});
-        }}
-
-        function startVideo() {{
-            const stream = canvas.captureStream(30);
-            let recorder;
-            let chunks = [];
-            try {{
-                recorder = new MediaRecorder(stream, {{ mimeType: 'video/webm' }});
-                recorder.ondataavailable = e => {{ if (e.data.size > 0) chunks.push(e.data); }};
-                recorder.onstop = () => {{
-                    const blob = new Blob(chunks, {{ type: 'video/webm' }});
-                    dlBtn.href = URL.createObjectURL(blob);
-                    dlBtn.download = 'ab_video_{dur}s.webm';
-                    dlBtn.style.display = 'inline-block';
-                }};
-                recorder.start();
-            }} catch(e) {{}}
-
-            const start = performance.now();
-            function draw(now) {{
-                const elapsed = (now - start) / 1000;
-                const loopTime = elapsed % totalSec;
-                timerLbl.textContent = loopTime.toFixed(1) + "s / " + totalSec + ".0s";
-                const seg = totalSec / imgs.length;
-                const idx = Math.min(imgs.length - 1, Math.floor(loopTime / seg));
-                const prog = (loopTime % seg) / seg;
-                const im = imgs[idx];
-                ctx.fillStyle = "#000";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                if (im && im.complete && im.naturalWidth > 0) {{
-                    const scale = 1.0 + prog * 0.16;
-                    const w = canvas.width * scale;
-                    const h = canvas.height * scale;
-                    const x = (canvas.width - w) / 2 - (prog * 14);
-                    const y = (canvas.height - h) / 2;
-                    ctx.drawImage(im, x, y, w, h);
-                }}
-                if (recorder && recorder.state === "recording" && elapsed >= totalSec) {{
-                    recorder.stop();
-                }}
-                requestAnimationFrame(draw);
-            }}
-            requestAnimationFrame(draw);
-        }}
-    </script>
-    """, height=605)
+    return {"status": "error", "error": last_error}
 
 # ==========================================
 # LIVE TOOLS (WEATHER, GOLD PRICE, NEARBY PLACES, NEWS, X)
@@ -817,7 +615,7 @@ def stream_aaybee_brain(chat_history, voice_reply=False):
     if not GEMINI_API_KEY:
         yield "GEMINI_API_KEY missing in Secrets."
         return
-    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_b64") and not m.get("motion_frames")]
+    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_b64")]
     last_msg = chat_history[-1]["content"] if chat_history else ""
     routed_agent = auto_detect_agent(last_msg)
     agent_instruction = AGENT_PROFILES.get(routed_agent, "")
@@ -827,7 +625,7 @@ def stream_aaybee_brain(chat_history, voice_reply=False):
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
 
     fast_models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
-    if st.session_state.think_harder or routed_agent in ["Gemini Deep Think", "GPT-5.5", "GPT-5.6 Terra"]:
+    if st.session_state.think_harder or routed_agent in ["Gemini Deep Think"]:
         fast_models = ["gemini-3.8-flash", "gemini-3.1-pro", "gemini-2.5-pro", "gemini-3.5-flash-lite"]
 
     last_error = ""
@@ -956,7 +754,7 @@ def render_user_bubble(text):
     st.markdown(f'<div class="user-pill-row"><div class="user-pill-bubble">{safe}</div></div>', unsafe_allow_html=True)
 
 # ==========================================
-# TOP HEADER (STRICTLY HORIZONTAL)
+# TOP HEADER
 # ==========================================
 c_left, c_spacer, c_theme, c_new = st.columns([1, 6, 1, 1])
 with c_left:
@@ -987,11 +785,11 @@ if st.session_state.menu_open:
 
     st.markdown('<div class="cgpt-menu-list">', unsafe_allow_html=True)
     for label, view_name in [
-        ("Images (Imagen 3 / FLUX)", "images"),
+        ("Nano Banana Pro (Images)", "images"),
         ("Library", "library"),
-        ("Customize & API Keys", "customize"),
+        ("Customize", "customize"),
         ("Projects", "projects"),
-        ("Explore All Agents", "explore")
+        ("Explore Gemini Agents", "explore")
     ]:
         if st.button(label, key=f"nav_{view_name}", use_container_width=True):
             st.session_state.active_view = view_name
@@ -1114,14 +912,16 @@ if st.session_state.menu_open:
 # VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE
 # ==========================================
 elif st.session_state.active_view == "images":
-    st.markdown("### Photo Studio")
-    img_prompt = st.text_input("Describe the photo to shoot...")
+    st.markdown("### Nano Banana Pro / Imagen 3")
+    img_prompt = st.text_input("Describe the photo...")
     if st.button("Generate") and img_prompt:
-        with st.spinner("Shooting photo..."):
-            res = generate_all_engine_photo(img_prompt)
+        with st.spinner("Generating with Nano Banana Pro / Imagen 3..."):
+            res = generate_gemini_native_image(img_prompt)
             if res["status"] == "ok":
                 st.image(res["bytes"], use_container_width=True)
                 st.download_button("Download Photo", data=res["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
+            else:
+                st.error(f"Google API Status: {res['error']}")
     if st.button("Back"):
         st.session_state.active_view = "chat"
         st.rerun()
@@ -1137,15 +937,11 @@ elif st.session_state.active_view == "library":
         st.rerun()
 
 elif st.session_state.active_view == "customize":
-    st.markdown("### Customize & Video/Image Engines")
+    st.markdown("### Customize")
     st.session_state.theme_mode = "dark" if st.selectbox("Appearance", ["Dark Mode", "Light Mode"], index=0 if is_dark else 1) == "Dark Mode" else "light"
     st.session_state.voice_choice = st.selectbox("Voice Agent Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice))
-    hf_input = st.text_input("Free Hugging Face Token (hf_... — Wan 2.1 Video & FLUX.1-dev)", value=st.session_state.runtime_hf_token, type="password")
-    oai_input = st.text_input("OpenAI API Key (Optional — Sora 2 & GPT Image 1)", value=st.session_state.runtime_openai_key, type="password")
     new_persona = st.text_area("Response Instructions", value=st.session_state.custom_persona, height=110)
     if st.button("Save"):
-        st.session_state.runtime_hf_token = hf_input.strip()
-        st.session_state.runtime_openai_key = oai_input.strip()
         st.session_state.custom_persona = new_persona
         st.session_state.active_view = "chat"
         st.rerun()
@@ -1153,17 +949,17 @@ elif st.session_state.active_view == "customize":
 elif st.session_state.active_view == "projects":
     st.markdown("### Projects")
     if st.button("Trading & Forex Desk", use_container_width=True):
-        switch_to_chat("Trading & Forex Desk", "GPT-5.6 Terra", "assistant", "Trading Desk active. Pair ya timeframe batayein.")
+        switch_to_chat("Trading & Forex Desk", "Auto DeepThink Router", "assistant", "Trading Desk active. Pair ya timeframe batayein.")
     if st.button("Operations & Excel Lab", use_container_width=True):
-        switch_to_chat("Operations & Excel Lab", "GPT-5.5", "assistant", "Excel / Sheets ya KPI requirement batayein.")
+        switch_to_chat("Operations & Excel Lab", "Auto DeepThink Router", "assistant", "Excel / Sheets ya KPI requirement batayein.")
     if st.button("Brand & Content Studio", use_container_width=True):
-        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Sora 2 / Wan 2.1 (Video)", "assistant", "Brand copy, video idea, ya campaign brief share karein.")
+        switch_to_chat("Brand & Content Studio", "Veo 3.1 (Gemini Official Video)", "assistant", "Video idea share karein.")
 
 elif st.session_state.active_view == "explore":
-    st.markdown("### Explore Agents")
+    st.markdown("### Official Gemini Agents")
     for idx, title in enumerate(AGENT_PROFILES.keys()):
         if st.button(title, key=f"exp_{idx}", use_container_width=True):
-            switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
+            switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected.")
 
 # ==========================================
 # LIVE MULTILINGUAL VOICE AGENT SCREEN
@@ -1191,22 +987,27 @@ elif st.session_state.voice_agent_screen:
                 render_user_bubble(spoken_text)
                 with st.chat_message("assistant"):
                     if is_video_request(spoken_text):
-                        with st.spinner("Creating video..."):
-                            vres = generate_all_engine_video(spoken_text)
-                            if vres["status"] == "mp4":
+                        with st.spinner("Veo 3.1 generating real MP4 video..."):
+                            vres = generate_gemini_native_video(spoken_text)
+                            if vres["status"] == "ok":
                                 st.video(vres["bytes"])
-                                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": "Video ready.", "video_bytes": vres["bytes"]})
+                                reply_spoken = "Aapki real video tayyar hai."
                             else:
-                                render_motion_video_player(vres["frames"], vres["duration"])
-                                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": "Video ready.", "motion_frames": vres["frames"], "motion_dur": vres["duration"]})
-                        speak_text_in_browser("Aapki video tayyar hai.")
+                                reply_spoken = "Google Veo 3.1 video ke liye API key par paid billing active honi zaroori hai."
+                                st.error(f"{reply_spoken}\n\n{vres['error']}")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken})
+                        speak_text_in_browser(reply_spoken)
                     elif is_image_request(spoken_text):
-                        with st.spinner("Shooting photo..."):
-                            ires = generate_all_engine_photo(spoken_text)
+                        with st.spinner("Nano Banana Pro / Imagen 3 generating photo..."):
+                            ires = generate_gemini_native_image(spoken_text)
                             if ires["status"] == "ok":
                                 st.image(ires["bytes"], use_container_width=True)
-                                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": "Photo ready.", "image_b64": ires["b64"]})
-                        speak_text_in_browser("Aapki photo tayyar hai.")
+                                reply_spoken = "Aapki photo tayyar hai."
+                                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "image_b64": ires["b64"]})
+                            else:
+                                reply_spoken = "Google Imagen / Nano Banana ke liye API key par billing enable honi zaroori hai."
+                                st.error(f"{reply_spoken}\n\n{ires['error']}")
+                        speak_text_in_browser(reply_spoken)
                     else:
                         full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat], voice_reply=True))
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
@@ -1214,7 +1015,7 @@ elif st.session_state.voice_agent_screen:
                 save_persistent_data()
 
 # ==========================================
-# MAIN CHAT VIEW + ZERO-SETUP VIDEO & PHOTO OUTPUT
+# MAIN CHAT VIEW (OFFICIAL VEO 3.1 + NANO BANANA PRO / IMAGEN 3 ONLY)
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -1226,8 +1027,6 @@ else:
             with st.chat_message("assistant"):
                 if message.get("video_bytes"):
                     st.video(message["video_bytes"])
-                elif message.get("motion_frames"):
-                    render_motion_video_player(message["motion_frames"], message.get("motion_dur", 6))
                 elif message.get("image_b64"):
                     st.image(base64.b64decode(message["image_b64"]), use_container_width=True)
                 else:
@@ -1237,25 +1036,30 @@ else:
         last_user_text = messages[-1]["content"]
         with st.chat_message("assistant"):
             if is_video_request(last_user_text):
-                with st.spinner("Creating video..."):
-                    vres = generate_all_engine_video(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("Veo 3.1 generating native MP4 video..."):
+                    vres = generate_gemini_native_video(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
-                    if vres["status"] == "mp4":
+                    if vres["status"] == "ok":
                         st.video(vres["bytes"])
-                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_video.mp4", mime="video/mp4")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {last_user_text}", "video_bytes": vres["bytes"]})
+                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_veo3.mp4", mime="video/mp4")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated with {vres['model']}", "video_bytes": vres["bytes"]})
                     else:
-                        render_motion_video_player(vres["frames"], vres["duration"])
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {last_user_text}", "motion_frames": vres["frames"], "motion_dur": vres["duration"]})
+                        err_msg = f"Google Veo 3.1 native MP4 video generation ke liye aistudio.google.com par apni API key wale project mein Pay-as-you-go billing enable karein.\n\nTechnical status: {vres['error']}"
+                        st.error(err_msg)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": err_msg})
                 save_persistent_data()
             elif is_image_request(last_user_text):
-                with st.spinner("Shooting photo..."):
-                    ires = generate_all_engine_photo(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("Nano Banana Pro / Imagen 3 generating realistic photo..."):
+                    ires = generate_gemini_native_image(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if ires["status"] == "ok":
                         st.image(ires["bytes"], use_container_width=True)
                         st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo: {last_user_text}", "image_b64": ires["b64"]})
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated with {ires['model']}", "image_b64": ires["b64"]})
+                    else:
+                        err_msg = f"Google Nano Banana Pro / Imagen 3 photo generation ke liye aistudio.google.com par billing enable karein.\n\nTechnical status: {ires['error']}"
+                        st.error(err_msg)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": err_msg})
                 save_persistent_data()
             else:
                 full_reply = st.write_stream(stream_aaybee_brain(messages))
@@ -1372,25 +1176,30 @@ else:
 
         with st.chat_message("assistant"):
             if is_video_request(clean_msg):
-                with st.spinner("Creating video..."):
-                    vres = generate_all_engine_video(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("Veo 3.1 generating native MP4 video..."):
+                    vres = generate_gemini_native_video(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
-                    if vres["status"] == "mp4":
+                    if vres["status"] == "ok":
                         st.video(vres["bytes"])
-                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_video.mp4", mime="video/mp4")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {clean_msg}", "video_bytes": vres["bytes"]})
+                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_veo3.mp4", mime="video/mp4")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated with {vres['model']}", "video_bytes": vres["bytes"]})
                     else:
-                        render_motion_video_player(vres["frames"], vres["duration"])
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {clean_msg}", "motion_frames": vres["frames"], "motion_dur": vres["duration"]})
+                        err_msg = f"Google Veo 3.1 native MP4 video generation ke liye aistudio.google.com par apni API key wale project mein Pay-as-you-go billing enable karein.\n\nTechnical status: {vres['error']}"
+                        st.error(err_msg)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": err_msg})
                 save_persistent_data()
             elif is_image_request(clean_msg):
-                with st.spinner("Shooting photo..."):
-                    ires = generate_all_engine_photo(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("Nano Banana Pro / Imagen 3 generating realistic photo..."):
+                    ires = generate_gemini_native_image(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if ires["status"] == "ok":
                         st.image(ires["bytes"], use_container_width=True)
                         st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo: {clean_msg}", "image_b64": ires["b64"]})
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated with {ires['model']}", "image_b64": ires["b64"]})
+                    else:
+                        err_msg = f"Google Nano Banana Pro / Imagen 3 photo generation ke liye aistudio.google.com par billing enable karein.\n\nTechnical status: {ires['error']}"
+                        st.error(err_msg)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": err_msg})
                 save_persistent_data()
             elif st.session_state.uploaded_context is not None:
                 with st.spinner("Analyzing attachment..."):
