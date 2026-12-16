@@ -20,7 +20,6 @@ st.markdown("""
         -webkit-font-smoothing: antialiased;
     }
 
-    /* Deep Obsidian Ambient Glass Canvas */
     .stApp {
         background:
             radial-gradient(ellipse at 18% 5%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
@@ -30,7 +29,6 @@ st.markdown("""
         color: #f8fafc;
     }
 
-    /* Hide Default Streamlit Toolbar/Footer but KEEP Sidebar Toggle Visible */
     #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
         visibility: hidden !important;
         display: none !important;
@@ -40,14 +38,14 @@ st.markdown("""
         background: transparent !important;
     }
 
-    /* Style the Left Sidebar Open/Collapse Button as a Sleek Glass Pill */
+    /* Left Sidebar Glass Toggle Pill */
     [data-testid="collapsedControl"],
     [data-testid="stSidebarCollapseButton"] button {
         background: rgba(255, 255, 255, 0.08) !important;
         backdrop-filter: blur(20px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-        border: 1px solid rgba(125, 211, 252, 0.32) !important;
-        box-shadow: 0 0 16px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        border: 1px solid rgba(125, 211, 252, 0.35) !important;
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
         border-radius: 14px !important;
         color: #e0f2fe !important;
     }
@@ -63,9 +61,7 @@ st.markdown("""
         backdrop-filter: blur(26px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
         border: 1px solid rgba(255, 255, 255, 0.11) !important;
-        box-shadow:
-            0 10px 34px rgba(0, 0, 0, 0.40),
-            inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
         border-radius: 22px !important;
         padding: 16px 20px !important;
         margin-bottom: 14px !important;
@@ -79,7 +75,6 @@ st.markdown("""
         color: #f1f5f9 !important;
     }
 
-    /* Minimal Glass Avatar Badge */
     [data-testid="stChatMessageAvatarUser"],
     [data-testid="stChatMessageAvatarAssistant"] {
         background: rgba(255, 255, 255, 0.08) !important;
@@ -107,7 +102,6 @@ st.markdown("""
         opacity: 0.9;
     }
 
-    /* Crystal Glass Drawer Agent Buttons */
     [data-testid="stSidebar"] .stButton > button {
         background: linear-gradient(135deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02)) !important;
         backdrop-filter: blur(18px) !important;
@@ -131,13 +125,8 @@ st.markdown("""
         transform: translateX(3px);
     }
 
-    /* ==========================================================
-       CUSTOM NEON-GLOW ROUNDED GLASS INPUT BOX (NO RED BORDER)
-       ========================================================== */
-    [data-testid="stBottom"] {
-        background: transparent !important;
-    }
-
+    /* Neon-Glow Rounded Glass Input Box (No Red Focus Line) */
+    [data-testid="stBottom"],
     [data-testid="stBottom"] > div {
         background: transparent !important;
     }
@@ -148,24 +137,17 @@ st.markdown("""
         -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
         border: 1px solid rgba(56, 189, 248, 0.35) !important;
         border-radius: 28px !important;
-        box-shadow:
-            0 0 22px rgba(56, 189, 248, 0.18),
-            0 10px 32px rgba(0, 0, 0, 0.55),
-            inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.18), 0 10px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
         padding: 4px 8px !important;
         transition: all 0.28s ease !important;
     }
 
-    /* Kill Streamlit's Default Red Focus Ring & Replace with Soft Cyan-Indigo Neon Glow */
     [data-testid="stChatInput"]:focus-within,
     [data-testid="stChatInput"] > div:focus-within,
     [data-testid="stChatInput"] textarea:focus {
         border-color: rgba(125, 211, 252, 0.85) !important;
         outline: none !important;
-        box-shadow:
-            0 0 26px rgba(56, 189, 248, 0.38),
-            0 0 48px rgba(129, 140, 248, 0.18),
-            inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+        box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), 0 0 48px rgba(129, 140, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
     }
 
     [data-testid="stChatInput"] > div {
@@ -184,19 +166,12 @@ st.markdown("""
         color: #94a3b8 !important;
     }
 
-    /* Neon Glass Send Button */
     [data-testid="stChatInputSubmitButton"] {
         background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(129, 140, 248, 0.28)) !important;
         border: 1px solid rgba(125, 211, 252, 0.55) !important;
         box-shadow: 0 0 14px rgba(56, 189, 248, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
         border-radius: 50% !important;
         color: #ffffff !important;
-        transition: all 0.2s ease !important;
-    }
-
-    [data-testid="stChatInputSubmitButton"]:hover {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(129, 140, 248, 0.45)) !important;
-        box-shadow: 0 0 20px rgba(56, 189, 248, 0.55) !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -227,30 +202,19 @@ def search_the_world(query: str) -> str:
         return f"Search error: {str(e)}"
 
 def get_market_setup(symbol: str = "GC=F") -> str:
-    """
-    Live market price, 24h range, aur EMA trend nikalta hai.
-    Examples: Gold='GC=F', EURUSD='EURUSD=X', GBPUSD='GBPUSD=X', BTC='BTC-USD', US100='NQ=F'
-    """
+    """Live market price, 24h range, aur EMA trend nikalta hai."""
     try:
         ticker = yf.Ticker(symbol)
         df = ticker.history(period="5d", interval="1h")
         if df.empty:
             return f"Symbol '{symbol}' ka data nahi mila."
-        
         price = round(df['Close'].iloc[-1], 4)
         high_24 = round(df['High'].tail(24).max(), 4)
         low_24 = round(df['Low'].tail(24).min(), 4)
         ema_20 = round(df['Close'].ewm(span=20).mean().iloc[-1], 4)
         ema_50 = round(df['Close'].ewm(span=50).mean().iloc[-1], 4)
-        
-        bias = "Bullish" if price > ema_20 > ema_50 else ("Bearish" if price < ema_20 < ema_50 else "Ranging / Consolidation")
-        
-        return (
-            f"Symbol: {symbol} | Live Price: {price}\n"
-            f"24H High: {high_24} | 24H Low: {low_24}\n"
-            f"1H EMA-20: {ema_20} | 1H EMA-50: {ema_50}\n"
-            f"Structure: {bias}"
-        )
+        bias = "Bullish" if price > ema_20 > ema_50 else ("Bearish" if price < ema_20 < ema_50 else "Ranging")
+        return f"Symbol: {symbol} | Price: {price} | 24H High: {high_24} | 24H Low: {low_24} | EMA20: {ema_20} | EMA50: {ema_50} | Bias: {bias}"
     except Exception as e:
         return f"Market error: {str(e)}"
 
@@ -278,8 +242,7 @@ def publish_on_x(post_text: str) -> str:
             access_token=X_ACCESS_TOKEN,
             access_token_secret=X_ACCESS_SECRET
         )
-        clean_text = post_text[:275]
-        res = x_client.create_tweet(text=clean_text)
+        res = x_client.create_tweet(text=post_text[:275])
         return f"Successfully X par post ho gaya. (Tweet ID: {res.data['id']})"
     except Exception as e:
         return f"X post failed: {str(e)}"
@@ -308,20 +271,12 @@ SYSTEM_INSTRUCTION = """
 Tumhara naam Aaybee hai, aur log tumhe 'AB' keh kar bulate hain.
 Tum ek ultra-refined, sharp, aur executive Personal AI Co-Pilot ho jiske paas multiple specialized agent capabilities hain.
 
-Tone & Capabilities:
-1. Apni guftagu mein ek composed, intelligent, aur high-caliber executive vibe rakho — bilkul crisp, articulate, aur to-the-point. Faltu filler ya robotic introductions mat do.
+Rules:
+1. Apni guftagu mein ek composed, intelligent, aur high-caliber executive vibe rakho — crisp, articulate, aur to-the-point.
 2. KABHI BHI koi emoji use mat karo. Sirf clean typography aur structured markdown use karo.
-3. Tumharay specialized modes:
-   - Market & Trading Analyst (Gold, Forex, Crypto live price, EMA trend, range structure, risk management)
-   - Breaking Financial & World News Intelligence
-   - X (Twitter) Content Strategist & Auto-Publisher
-   - Executive Writing, Email Drafting, Grammar/Spell Fixing & Text Polishing
-   - Multi-Language Translator (English, Urdu, Roman Urdu, Arabic)
-   - Excel / Google Sheets Formula & Operations KPI Specialist
-   - E-Commerce & Short-Form Video Script / Copy Strategist
-4. Normal conversation, translation, email drafting, formula writing, aur text polishing mein koi external tool call mat karo—foran apni intelligence se jawab do taake response instant aaye.
-5. Jab user kisi text ko polish ya translate karne ko kahe, toh bina lambi tamheed ke seedha refined, natural, aur high-impact version pesh karo.
-6. Sirf tab tools use karo jab user explicitly live market prices, breaking news, current web search, ya X par post karne ko kahe.
+3. Specialized capabilities: Market & Trading Analyst, Breaking Financial & World News, X Auto-Publisher, Executive Writing & Text Polishing, Multi-Language Translator, Excel/Sheets Formula Specialist, aur Video/Brand Copy Strategist.
+4. Normal conversation, translation, email drafting, formula writing, aur text polishing mein koi external tool call mat karo—foran apni intelligence se jawab do.
+5. Sirf tab tools use karo jab user explicitly live market prices, breaking news, current web search, ya X par post karne ko kahe.
 """
 
 def stream_aaybee_brain(chat_history):
@@ -366,100 +321,53 @@ def stream_aaybee_brain(chat_history):
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+def add_agent_msg(role, text):
+    st.session_state.messages.append({"role": role, "content": text})
+    st.rerun()
+
 with st.sidebar:
-    # Section 1: Market & Trading Agents
     st.markdown('<div class="sidebar-section-label">Market & Trading</div>', unsafe_allow_html=True)
     if st.button("Live Market Pulse", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "user",
-            "content": "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H EMA structure check karke sharp summary do."
-        })
-        st.rerun()
+        add_agent_msg("user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H EMA structure check karke sharp summary do.")
     if st.button("Gold & Forex Setup", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "user",
-            "content": "Gold (GC=F) aur GBP/USD (GBPUSD=X) ka live technical structure aur key levels check karke intraday bias batao."
-        })
-        st.rerun()
+        add_agent_msg("user", "Gold (GC=F) aur GBP/USD (GBPUSD=X) ka live technical structure aur key levels check karke intraday bias batao.")
     if st.button("Breaking News", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "user",
-            "content": "Abhi ki latest global aur financial breaking news check karke top market-moving highlights batao."
-        })
-        st.rerun()
+        add_agent_msg("user", "Abhi ki latest global aur financial breaking news check karke top market-moving highlights batao.")
 
-    # Section 2: Social & Brand Agents
     st.markdown('<div class="sidebar-section-label">Social & Content</div>', unsafe_allow_html=True)
     if st.button("Post to X", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "user",
-            "content": "Abhi ki live market aur news dekh kar ek sharp trading insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do."
-        })
-        st.rerun()
+        add_agent_msg("user", "Abhi ki live market aur news dekh kar ek sharp trading insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
     if st.button("X Thread / Hook Agent", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Topic batayein — main X ke liye high-retention thread aur crisp hooks tayyar kar dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Topic batayein — main X ke liye high-retention thread aur crisp hooks tayyar kar dunga.")
     if st.button("Short Video Script", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Video ka topic aur duration batayein — main natural, humanistic voiceover script likh dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Video ka topic aur duration batayein — main natural, humanistic voiceover script likh dunga.")
 
-    # Section 3: Writing & Language Agents
     st.markdown('<div class="sidebar-section-label">Writing & Language</div>', unsafe_allow_html=True)
     if st.button("Polish Text", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Apna text bhejein — main usay clean, natural, aur executive tone mein polish kar dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Apna text bhejein — main usay clean, natural, aur executive tone mein polish kar dunga.")
     if st.button("Translate", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Text aur target language likhein (English, Urdu, Roman Urdu, ya Arabic) — main foran translate kar dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Text aur target language likhein (English, Urdu, Roman Urdu, ya Arabic) — main foran translate kar dunga.")
     if st.button("Draft Email", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Email ka maqsad aur recipient batayein — main ek crisp, professional draft tayyar kar dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Email ka maqsad aur recipient batayein — main ek crisp, professional draft tayyar kar dunga.")
 
-    # Section 4: Operations, Data & System
     st.markdown('<div class="sidebar-section-label">Data, Ops & System</div>', unsafe_allow_html=True)
     if st.button("Excel / Sheets Agent", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Apna sheet structure ya formula requirement batayein — main exact Excel / Google Sheets formula ya logic de dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Apna sheet structure ya formula requirement batayein — main exact Excel / Google Sheets formula ya logic de dunga.")
     if st.button("Deep Web Research", use_container_width=True):
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": "Kis topic par live research chahiye? Sawal likhein, main latest sources se verified summary nikal kar dunga."
-        })
-        st.rerun()
+        add_agent_msg("assistant", "Kis topic par live research chahiye? Sawal likhein, main latest sources se verified summary nikal kar dunga.")
     if st.button("Clear Conversation", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
 
-# Render Clean Chat History (Zero Banners on Main Page)
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# Execute if last message is from user
 if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
     with st.chat_message("assistant"):
         full_reply = st.write_stream(stream_aaybee_brain(st.session_state.messages))
     st.session_state.messages.append({"role": "assistant", "content": full_reply})
 
-# Neon-Glow Rounded Glass Chat Input
 if user_input := st.chat_input("Ask or command AB..."):
     st.session_state.messages.append({"role": "user", "content": user_input})
     with st.chat_message("user"):
@@ -467,4 +375,4 @@ if user_input := st.chat_input("Ask or command AB..."):
 
     with st.chat_message("assistant"):
         full_reply = st.write_stream(stream_aaybee_brain(st.session_state.messages))
-    st.session_state.messages.append({"role": "
+    st.session_state.messages.append({"role": "assistant", "content": full_reply})
