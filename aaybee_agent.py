@@ -2,8 +2,9 @@ import streamlit as st
 import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
-import time
+import urllib.request
 import json
+import time
 import os
 import base64
 import re
@@ -76,6 +77,8 @@ if "active_view" not in st.session_state:
     st.session_state.active_view = "chat"
 if "uploaded_context" not in st.session_state:
     st.session_state.uploaded_context = None
+if "runtime_openai_key" not in st.session_state:
+    st.session_state.runtime_openai_key = st.secrets.get("OPENAI_API_KEY", "").strip()
 
 for cname in list(st.session_state.chats.keys()):
     if cname not in st.session_state.chat_meta:
@@ -272,7 +275,6 @@ st.markdown(f"""
         color: {text_color} !important; font-size: 14px !important;
     }}
 
-    /* Blue Waveform Live Voice Agent Button Inside Right of Pill */
     div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(3) .stButton > button {{
         width: 36px !important; height: 36px !important; min-height: 36px !important;
         padding: 0 !important; border-radius: 50% !important;
@@ -393,18 +395,6 @@ st.markdown(f"""
         color: {sub_text} !important; padding: 9px 6px !important; font-size: 14.5px !important;
         text-align: left !important; justify-content: flex-start !important;
     }}
-
-    .active-chip {{
-        display: inline-block;
-        background: rgba(37, 99, 235, 0.16);
-        border: 1px solid rgba(59, 130, 246, 0.38);
-        color: #60a5fa;
-        font-size: 12px;
-        font-weight: 600;
-        padding: 4px 12px;
-        border-radius: 999px;
-        margin-bottom: 8px;
-    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -421,7 +411,7 @@ def get_ai_client(key):
 ai_client = get_ai_client(GEMINI_API_KEY)
 
 # ==========================================
-# ALL SPECIALIZED AGENTS (DEEPTHINKER UPGRADED)
+# ALL SPECIALIZED AGENTS (GEMINI + OPENAI / CHATGPT SUITE)
 # ==========================================
 AGENT_PROFILES = {
     "Auto DeepThink Router": "Think deeply first to understand user intent, realism, and nuances. Deliver sharp, authentic, high-caliber results.",
@@ -440,9 +430,9 @@ AGENT_PROFILES = {
     "Gemini Nano": "Gemini Nano (on-device ultra-fast mode): reply in 1 to 2 crisp, instant sentences.",
     "Gemini Deep Research": "Gemini Deep Research agent: deliver comprehensive, multi-angle, structured research reports and use live web search when needed.",
     "Gemini Deep Think": "Gemini Deep Think mode: break down complex problems step-by-step with rigorous logic before giving the final answer.",
-    "Nano Banana 3 / Pro": "Nano Banana 3 / Nano Banana Pro photorealistic engine: generate real camera-grade images.",
-    "Veo 3.1 / Veo 3": "Veo 3.1 / Veo 3 native cinema & mobile-footage video engine: generate authentic real-world video.",
-    "Lyria 3.5 / Lyria 4": "Lyria 3.5 / Lyria 4 music composer: create complete song lyrics, tempo/BPM, instrumentation, and audio generation prompts.",
+    "Nano Banana 3 / Imagen 3 / GPT Image": "Photorealistic camera-grade image engine: generate real unedited camera photos.",
+    "Veo 3.1 / Sora 2 (Video)": "Native real-world video engine: generate authentic smartphone/cinema MP4 videos.",
+    "Lyria 3.5 / Lyria 4 (Music)": "Lyria 3.5 / Lyria 4 music composer: create complete song lyrics, tempo/BPM, instrumentation, and audio generation prompts.",
     "Genie": "Genie interactive world and app architect: build playable mini-games, interactive HTML/JS tools, and creative worlds."
 }
 
@@ -450,12 +440,12 @@ def auto_detect_agent(user_text: str) -> str:
     if st.session_state.active_agent_mode != "Auto DeepThink Router":
         return st.session_state.active_agent_mode
     t = user_text.lower()
-    if any(w in t for w in ["video", "reel", "short", "veo", "clip", "wheeling"]):
-        return "Veo 3.1 / Veo 3"
+    if any(w in t for w in ["video", "reel", "short", "veo", "sora", "clip", "wheeling"]):
+        return "Veo 3.1 / Sora 2 (Video)"
     if any(w in t for w in ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "logo", "wallpaper"]):
-        return "Nano Banana 3 / Pro"
+        return "Nano Banana 3 / Imagen 3 / GPT Image"
     if any(w in t for w in ["song", "music", "gaana", "lyrics", "beat", "melody", "lyria"]):
-        return "Lyria 3.5 / Lyria 4"
+        return "Lyria 3.5 / Lyria 4 (Music)"
     if any(w in t for w in ["game", "genie", "interactive", "html", "portal", "app banao"]):
         return "Genie"
     if any(w in t for w in ["research", "deep", "report", "detail mein", "analysis", "compare"]):
@@ -465,26 +455,25 @@ def auto_detect_agent(user_text: str) -> str:
     return "GPT-5.6 Sol"
 
 # ==========================================
-# DEEPTHINKER REAL VIDEO DIRECTOR (VEO 3.1 / VEO 3 / VEO 2 ONLY — NO CHEAP SLIDESHOW)
+# UNIFIED DUAL-ENGINE VIDEO GENERATOR (GOOGLE VEO 3.1 + OPENAI SORA 2)
 # ==========================================
 def is_video_request(text: str) -> bool:
     t = text.lower()
-    if st.session_state.active_agent_mode == "Veo 3.1 / Veo 3":
+    if "Video" in st.session_state.active_agent_mode:
         return True
-    vid_words = ["video", "reel", "clip", "veo", "mp4"]
+    vid_words = ["video", "reel", "clip", "veo", "sora", "mp4"]
     act_words = ["banao", "bana", "edit", "create", "generate", "make", "dikhao", "sec", "second"]
     return any(w in t for w in vid_words) and (any(a in t for a in act_words) or len(t.split()) <= 8)
 
 def craft_authentic_smartphone_director_prompt(user_text: str) -> str:
-    """DeepThinker Agent user ke idea ko 100% authentic smartphone camera footage prompt mein convert karta hai."""
-    for model_name in ["gemini-3.1-pro", "gemini-3.8-flash", "gemini-2.5-flash"]:
+    for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
             res = ai_client.models.generate_content(
                 model=model_name,
                 contents=(
-                    "You are an elite film and mobile-cinematography director. Convert the user's video idea into a hyper-realistic, "
-                    "authentic real-world smartphone video prompt (35-50 words). Make it look 100% like real footage shot on an iPhone 16 Pro Max "
-                    "by a real person on location—natural handheld camera shake, authentic street/ambient lighting, real motion blur, raw unedited realism, "
+                    "You are an elite mobile-cinematography director. Convert the user's video idea into a hyper-realistic, "
+                    "authentic real-world smartphone video prompt (35-48 words). Make it look 100% like real footage shot on an iPhone 16 Pro Max "
+                    "by a real person on location—natural handheld motion, authentic street/ambient lighting, real physics, raw unedited realism, "
                     "zero CGI, zero plastic skin, zero AI look. Output ONLY the English prompt.\n\n"
                     f"User idea: {user_text}"
                 )
@@ -493,13 +482,13 @@ def craft_authentic_smartphone_director_prompt(user_text: str) -> str:
                 return res.text.strip().strip('"')
         except Exception:
             continue
-    return f"Authentic handheld smartphone footage shot on iPhone 16 Pro Max, 60fps, {user_text}, natural real-world lighting, raw realistic motion, unedited camera feel"
+    return f"Authentic handheld smartphone footage shot on iPhone 16 Pro Max, 60fps, {user_text}, natural real-world lighting, raw realistic motion"
 
-def generate_native_veo_video(user_text: str, uploaded_file=None):
+def generate_dual_engine_video(user_text: str, uploaded_file=None):
     director_prompt = craft_authentic_smartphone_director_prompt(user_text)
-    last_err = ""
+    errors = []
 
-    # Prepare image-to-video input if user attached a photo from Gallery/Camera
+    # 1) Try Google Veo 3.1 / Veo 3 / Veo 2
     image_input = None
     if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
         try:
@@ -527,25 +516,43 @@ def generate_native_veo_video(user_text: str, uploaded_file=None):
             if op.done and op.response and op.response.generated_videos:
                 vid_obj = op.response.generated_videos[0].video
                 vid_bytes = ai_client.files.download(file=vid_obj)
-                return {"status": "ok", "bytes": vid_bytes, "model": veo_model, "prompt": director_prompt}
+                return {"status": "ok", "bytes": vid_bytes, "engine": veo_model, "prompt": director_prompt}
         except Exception as e:
-            last_err = str(e)
-            continue
+            errors.append(f"{veo_model}: {str(e)}")
 
-    return {"status": "api_locked", "error": last_err, "prompt": director_prompt}
+    # 2) Try OpenAI Sora 2 (if OPENAI_API_KEY is configured)
+    oai_key = st.session_state.runtime_openai_key
+    if oai_key:
+        try:
+            from openai import OpenAI
+            oai = OpenAI(api_key=oai_key)
+            job = oai.videos.create(model="sora-2", prompt=director_prompt, seconds="8", size="720x1280")
+            for _ in range(30):
+                status_obj = oai.videos.retrieve(job.id)
+                if status_obj.status == "completed":
+                    content = oai.videos.download_content(job.id)
+                    return {"status": "ok", "bytes": content.read(), "engine": "OpenAI Sora 2", "prompt": director_prompt}
+                if status_obj.status == "failed":
+                    errors.append(f"Sora 2 failed: {getattr(status_obj, 'error', 'unknown')}")
+                    break
+                time.sleep(3)
+        except Exception as e:
+            errors.append(f"Sora 2: {str(e)}")
+
+    return {"status": "needs_billing", "errors": " | ".join(errors), "prompt": director_prompt}
 
 # ==========================================
-# NATIVE GOOGLE IMAGEN 3 / GEMINI PHOTO ENGINE (ZERO WATERMARK, REAL DSLR/PHONE LOOK)
+# UNIFIED DUAL-ENGINE PHOTO GENERATOR (IMAGEN 3 + GEMINI + OPENAI GPT IMAGE 1)
 # ==========================================
 def is_image_request(text: str) -> bool:
     t = text.lower()
-    if st.session_state.active_agent_mode == "Nano Banana 3 / Pro":
+    if "Imagen" in st.session_state.active_agent_mode or "Nano Banana" in st.session_state.active_agent_mode:
         return True
     img_words = ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "sketch", "wallpaper", "logo"]
     action_words = ["banao", "bana", "edit", "create", "generate", "make", "design", "dikhao", "show", "change", "badlo"]
     return any(w in t for w in img_words) and (any(a in t for a in action_words) or len(t.split()) <= 6)
 
-def generate_native_hd_photo(user_text: str, uploaded_img=None):
+def generate_dual_engine_photo(user_text: str, uploaded_img=None):
     clean_prompt = user_text
     for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
@@ -568,7 +575,7 @@ def generate_native_hd_photo(user_text: str, uploaded_img=None):
         except Exception:
             continue
 
-    # 1) Google Imagen 3 Native High-Resolution Photo
+    # 1) Google Imagen 3
     try:
         res = ai_client.models.generate_images(
             model="imagen-3.0-generate-002",
@@ -577,11 +584,11 @@ def generate_native_hd_photo(user_text: str, uploaded_img=None):
         )
         if res.generated_images:
             img_bytes = res.generated_images[0].image.image_bytes
-            return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8")}
+            return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8"), "engine": "Imagen 3"}
     except Exception:
         pass
 
-    # 2) Gemini Native Multimodal Image Output
+    # 2) Gemini Native Multimodal Image
     for img_model in ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]:
         try:
             contents_payload = [clean_prompt]
@@ -596,12 +603,24 @@ def generate_native_hd_photo(user_text: str, uploaded_img=None):
                 for part in res.candidates[0].content.parts:
                     if part.inline_data and part.inline_data.data:
                         raw = part.inline_data.data
-                        return {"status": "ok", "bytes": raw, "b64": base64.b64encode(raw).decode("utf-8")}
-        except Exception as e:
-            last_err = str(e)
+                        return {"status": "ok", "bytes": raw, "b64": base64.b64encode(raw).decode("utf-8"), "engine": img_model}
+        except Exception:
             continue
 
-    return {"status": "error", "prompt": clean_prompt}
+    # 3) OpenAI GPT Image 1 / DALL-E 3 (if OPENAI_API_KEY is configured)
+    oai_key = st.session_state.runtime_openai_key
+    if oai_key:
+        try:
+            from openai import OpenAI
+            oai = OpenAI(api_key=oai_key)
+            img_res = oai.images.generate(model="gpt-image-1", prompt=clean_prompt, size="1024x1024")
+            b64_data = img_res.data[0].b64_json
+            if b64_data:
+                return {"status": "ok", "bytes": base64.b64decode(b64_data), "b64": b64_data, "engine": "GPT Image 1"}
+        except Exception:
+            pass
+
+    return {"status": "needs_billing", "prompt": clean_prompt}
 
 # ==========================================
 # LIVE TOOLS (WEATHER, GOLD PRICE, NEARBY PLACES, NEWS, X)
@@ -839,9 +858,9 @@ if st.session_state.menu_open:
 
     st.markdown('<div class="cgpt-menu-list">', unsafe_allow_html=True)
     for label, view_name in [
-        ("Images (Nano Banana 3)", "images"),
+        ("Images (Imagen 3 / GPT Image)", "images"),
         ("Library", "library"),
-        ("Customize", "customize"),
+        ("Customize & API Keys", "customize"),
         ("Projects", "projects"),
         ("Explore All Agents", "explore")
     ]:
@@ -966,16 +985,16 @@ if st.session_state.menu_open:
 # VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE
 # ==========================================
 elif st.session_state.active_view == "images":
-    st.markdown("### Nano Banana 3 / Imagen 3 Pro")
+    st.markdown("### Imagen 3 / Nano Banana Pro / GPT Image 1")
     img_prompt = st.text_input("Describe the photo to shoot...")
     if st.button("Generate") and img_prompt:
         with st.spinner("Shooting photo..."):
-            res = generate_native_hd_photo(img_prompt)
+            res = generate_dual_engine_photo(img_prompt)
             if res["status"] == "ok":
                 st.image(res["bytes"], use_container_width=True)
                 st.download_button("Download Photo", data=res["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
             else:
-                st.warning("Native image quota unavailable on current API key. Director Prompt:")
+                st.warning("Native image generation ke liye Google AI Studio billing ya OpenAI API Key link karein. Director Prompt:")
                 st.code(res["prompt"])
     if st.button("Back"):
         st.session_state.active_view = "chat"
@@ -992,11 +1011,13 @@ elif st.session_state.active_view == "library":
         st.rerun()
 
 elif st.session_state.active_view == "customize":
-    st.markdown("### Customize")
+    st.markdown("### Customize & Engines")
     st.session_state.theme_mode = "dark" if st.selectbox("Appearance", ["Dark Mode", "Light Mode"], index=0 if is_dark else 1) == "Dark Mode" else "light"
     st.session_state.voice_choice = st.selectbox("Voice Agent Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice))
+    oai_input = st.text_input("OpenAI API Key (Optional — Enables Sora 2 Video & GPT Image 1)", value=st.session_state.runtime_openai_key, type="password")
     new_persona = st.text_area("Response Instructions", value=st.session_state.custom_persona, height=110)
     if st.button("Save"):
+        st.session_state.runtime_openai_key = oai_input.strip()
         st.session_state.custom_persona = new_persona
         st.session_state.active_view = "chat"
         st.rerun()
@@ -1008,7 +1029,7 @@ elif st.session_state.active_view == "projects":
     if st.button("Operations & Excel Lab", use_container_width=True):
         switch_to_chat("Operations & Excel Lab", "GPT-5.5", "assistant", "Excel / Sheets ya KPI requirement batayein.")
     if st.button("Brand & Content Studio", use_container_width=True):
-        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Veo 3", "assistant", "Brand copy, video idea, ya campaign brief share karein.")
+        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Sora 2 (Video)", "assistant", "Brand copy, video idea, ya campaign brief share karein.")
 
 elif st.session_state.active_view == "explore":
     st.markdown("### Explore Agents")
@@ -1042,20 +1063,20 @@ elif st.session_state.voice_agent_screen:
                 render_user_bubble(spoken_text)
                 with st.chat_message("assistant"):
                     if is_video_request(spoken_text):
-                        with st.spinner("Veo 3.1 generating native video..."):
-                            vres = generate_native_veo_video(spoken_text)
+                        with st.spinner("Veo 3.1 / Sora 2 generating video..."):
+                            vres = generate_dual_engine_video(spoken_text)
                             if vres["status"] == "ok":
                                 st.video(vres["bytes"])
                                 reply_spoken = "Aapki real video tayyar hai."
                             else:
-                                reply_spoken = "Google Veo video generation ke liye API key par billing enable honi zaroori hai. Director prompt screen par de diya hai."
+                                reply_spoken = "Veo ya Sora video ke liye API billing enable honi zaroori hai. Director prompt screen par de diya hai."
                                 st.warning(reply_spoken)
                                 st.code(vres["prompt"])
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken})
                         speak_text_in_browser(reply_spoken)
                     elif is_image_request(spoken_text):
-                        with st.spinner("Imagen 3 shooting photo..."):
-                            ires = generate_native_hd_photo(spoken_text)
+                        with st.spinner("Shooting photo..."):
+                            ires = generate_dual_engine_photo(spoken_text)
                             if ires["status"] == "ok":
                                 st.image(ires["bytes"], use_container_width=True)
                                 reply_spoken = "Aapki photo tayyar hai."
@@ -1071,7 +1092,7 @@ elif st.session_state.voice_agent_screen:
                 save_persistent_data()
 
 # ==========================================
-# MAIN CHAT VIEW + NATIVE VEO 3.1 VIDEO & IMAGEN 3 PHOTO
+# MAIN CHAT VIEW + DUAL-ENGINE VIDEO & PHOTO
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -1092,29 +1113,29 @@ else:
         last_user_text = messages[-1]["content"]
         with st.chat_message("assistant"):
             if is_video_request(last_user_text):
-                with st.spinner("DeepThinker + Veo 3.1 generating real video..."):
-                    vres = generate_native_veo_video(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("DeepThinker + Veo 3.1 / Sora 2 generating real video..."):
+                    vres = generate_dual_engine_video(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if vres["status"] == "ok":
                         st.video(vres["bytes"])
-                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_veo_video.mp4", mime="video/mp4")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Veo Video: {last_user_text}", "video_bytes": vres["bytes"]})
+                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_video.mp4", mime="video/mp4")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Video ({vres['engine']}): {last_user_text}", "video_bytes": vres["bytes"]})
                     else:
-                        msg_txt = "Google Veo 3.1 native video generation ke liye aapki Gemini API key par paid/Veo access active hona zaroori hai (free tier par Veo blocked hota hai). Aapke idea ka authentic iPhone-footage director prompt neeche tayyar hai:"
+                        msg_txt = "Real MP4 video generation ke liye Google AI Studio par billing link karein (Veo 3.1) ya Customize mein OpenAI API Key daalein (Sora 2). Aapke idea ka authentic iPhone-footage prompt:"
                         st.warning(msg_txt)
                         st.code(vres["prompt"])
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{vres['prompt']}`"})
                 save_persistent_data()
             elif is_image_request(last_user_text):
-                with st.spinner("Imagen 3 shooting realistic photo..."):
-                    ires = generate_native_hd_photo(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("Imagen 3 / GPT Image shooting realistic photo..."):
+                    ires = generate_dual_engine_photo(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if ires["status"] == "ok":
                         st.image(ires["bytes"], use_container_width=True)
                         st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo: {last_user_text}", "image_b64": ires["b64"]})
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo ({ires['engine']}): {last_user_text}", "image_b64": ires["b64"]})
                     else:
-                        msg_txt = "Imagen 3 photo generation ke liye API key par image generation quota enable karein. Authentic camera prompt:"
+                        msg_txt = "Native image generation ke liye Google AI Studio billing ya OpenAI API Key link karein. Authentic camera prompt:"
                         st.warning(msg_txt)
                         st.code(ires["prompt"])
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{ires['prompt']}`"})
@@ -1136,7 +1157,7 @@ else:
                 switch_to_chat(st.session_state.active_chat, seed_role="assistant", seed_text="Text ya topic bhejein — main likh dunga ya polish kar dunga.")
             st.markdown('</div>', unsafe_allow_html=True)
 
-    # '+' Pop-Up Card (Direct Mobile Camera + Phone Gallery + Files)
+    # '+' Pop-Up Card
     if st.session_state.plus_menu_open:
         st.markdown('<div class="popup-card">', unsafe_allow_html=True)
         if st.button("Camera", key="pm_cam", use_container_width=True):
@@ -1162,7 +1183,6 @@ else:
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    # Direct Native Mobile Camera Trigger
     if st.session_state.plus_tool_active == "camera":
         cam_img = st.camera_input("Mobile Camera")
         if cam_img is not None:
@@ -1170,7 +1190,6 @@ else:
             st.session_state.plus_tool_active = None
             st.success("Camera photo attached.")
 
-    # Direct Phone Gallery Trigger
     elif st.session_state.plus_tool_active == "photos":
         up_img = st.file_uploader("Select from Phone Gallery", type=["png", "jpg", "jpeg", "webp", "heic"])
         if up_img is not None:
@@ -1178,7 +1197,6 @@ else:
             st.session_state.plus_tool_active = None
             st.success("Gallery photo attached.")
 
-    # Direct Phone Files Trigger
     elif st.session_state.plus_tool_active == "files":
         up_file = st.file_uploader("Select File", type=["pdf", "csv", "txt", "xlsx", "json", "mp4", "mov"])
         if up_file is not None:
@@ -1237,29 +1255,29 @@ else:
 
         with st.chat_message("assistant"):
             if is_video_request(clean_msg):
-                with st.spinner("DeepThinker + Veo 3.1 generating real video..."):
-                    vres = generate_native_veo_video(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("DeepThinker + Veo 3.1 / Sora 2 generating real video..."):
+                    vres = generate_dual_engine_video(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if vres["status"] == "ok":
                         st.video(vres["bytes"])
-                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_veo_video.mp4", mime="video/mp4")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Veo Video: {clean_msg}", "video_bytes": vres["bytes"]})
+                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_video.mp4", mime="video/mp4")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Video ({vres['engine']}): {clean_msg}", "video_bytes": vres["bytes"]})
                     else:
-                        msg_txt = "Google Veo 3.1 native video generation ke liye aapki Gemini API key par paid/Veo access active hona zaroori hai (free tier par Veo blocked hota hai). Aapke idea ka authentic iPhone-footage director prompt neeche tayyar hai:"
+                        msg_txt = "Real MP4 video generation ke liye Google AI Studio par billing link karein (Veo 3.1) ya Customize mein OpenAI API Key daalein (Sora 2). Aapke idea ka authentic iPhone-footage prompt:"
                         st.warning(msg_txt)
                         st.code(vres["prompt"])
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{vres['prompt']}`"})
                 save_persistent_data()
             elif is_image_request(clean_msg):
-                with st.spinner("Imagen 3 shooting realistic photo..."):
-                    ires = generate_native_hd_photo(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("Imagen 3 / GPT Image shooting realistic photo..."):
+                    ires = generate_dual_engine_photo(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if ires["status"] == "ok":
                         st.image(ires["bytes"], use_container_width=True)
                         st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo: {clean_msg}", "image_b64": ires["b64"]})
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo ({ires['engine']}): {clean_msg}", "image_b64": ires["b64"]})
                     else:
-                        msg_txt = "Imagen 3 photo generation ke liye API key par image generation quota enable karein. Authentic camera prompt:"
+                        msg_txt = "Native image generation ke liye Google AI Studio billing ya OpenAI API Key link karein. Authentic camera prompt:"
                         st.warning(msg_txt)
                         st.code(ires["prompt"])
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{ires['prompt']}`"})
