@@ -119,7 +119,7 @@ st.markdown(f"""
     }}
 
     /* Top Header Row Horizontal on Mobile */
-    div[data-testid="stHorizontalBlock"]:first-of-type {{
+    .block-container > div > div[data-testid="stHorizontalBlock"]:first-of-type {{
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
@@ -130,12 +130,12 @@ st.markdown(f"""
         position: relative !important;
         z-index: 50 !important;
     }}
-    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {{
+    .block-container > div > div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {{
         width: auto !important;
         flex: 0 0 auto !important;
         min-width: unset !important;
     }}
-    div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {{
+    .block-container > div > div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {{
         width: 42px !important;
         height: 42px !important;
         min-height: 42px !important;
@@ -150,15 +150,16 @@ st.markdown(f"""
     }}
 
     /* ============================================================
-       TRUE FIXED BOTTOM PILL BAR (NEVER JUMPS TO CENTER OF SCREEN)
+       ISOLATED FIXED BOTTOM PILL DOCK (TARGETS ONLY BOTTOM BAR)
        ============================================================ */
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) {{
         position: fixed !important;
         bottom: 12px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         width: calc(100% - 24px) !important;
         max-width: 736px !important;
+        height: 52px !important;
         background: {dock_bg} !important;
         backdrop-filter: blur(28px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
@@ -167,68 +168,60 @@ st.markdown(f"""
         box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35) !important;
         padding: 4px 8px !important;
         z-index: 99999 !important;
-        gap: 0px !important;
-    }}
-
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) > div:first-child {{
-        display: none !important;
-    }}
-
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stHorizontalBlock"] {{
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 4px !important;
         margin: 0 !important;
-        width: 100% !important;
     }}
 
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"] {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"] {{
         min-width: unset !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(1) {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(1) {{
         width: 36px !important; flex: 0 0 36px !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(2) {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(2) {{
         flex: 1 1 auto !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(3),
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(4) {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(3),
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(4) {{
         width: 36px !important; flex: 0 0 36px !important;
     }}
 
-    /* Form inside Center Column (Input + Send Arrow Side by Side) */
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] {{
+    /* Form inside Center Column */
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) [data-testid="stForm"] {{
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
         background: transparent !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] div[data-testid="stHorizontalBlock"] {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) [data-testid="stForm"] div[data-testid="stHorizontalBlock"] {{
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 4px !important;
+        margin: 0 !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] div[data-testid="stColumn"]:nth-child(1) {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) [data-testid="stForm"] div[data-testid="stColumn"]:nth-child(1) {{
         flex: 1 1 auto !important;
         width: auto !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] div[data-testid="stColumn"]:nth-child(2) {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) [data-testid="stForm"] div[data-testid="stColumn"]:nth-child(2) {{
         flex: 0 0 36px !important;
         width: 36px !important;
     }}
 
-    /* Clean Seamless Input Inside Pill (No Border, No Placeholder) */
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) .stTextInput > div > div {{
+    /* Clean Seamless Input Inside Pill */
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) .stTextInput > div > div {{
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) .stTextInput input {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) .stTextInput input {{
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -237,30 +230,30 @@ st.markdown(f"""
         font-size: 15px !important;
         padding: 6px 4px !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) .stTextInput input::placeholder {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) .stTextInput input::placeholder {{
         color: transparent !important;
         -webkit-text-fill-color: transparent !important;
     }}
 
     /* '+' Button & Mic Button Inside Pill */
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(1) .stButton > button,
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(3) .stButton > button {{
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(1) .stButton > button,
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(3) .stButton > button {{
         width: 36px !important; height: 36px !important; min-height: 36px !important;
         padding: 0 !important; border-radius: 50% !important;
         background: transparent !important; border: none !important; box-shadow: none !important;
         color: {text_color} !important; font-size: 20px !important;
     }}
 
-    /* Send Arrow Submit Button Inside Form */
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stFormSubmitButton"] > button {{
+    /* Send Arrow Submit Button */
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) [data-testid="stFormSubmitButton"] > button {{
         width: 34px !important; height: 34px !important; min-height: 34px !important;
         padding: 0 !important; border-radius: 50% !important;
         background: {glass_bg} !important; border: 1px solid {glass_border} !important;
         color: {text_color} !important; font-size: 14px !important;
     }}
 
-    /* Blue Waveform Voice Agent Button Inside Right of Pill */
-    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(4) .stButton > button {{
+    /* Blue Waveform Voice Agent Button */
+    div[data-testid="stHorizontalBlock"]:has(.dock-plus-flag) > div[data-testid="stColumn"]:nth-child(4) .stButton > button {{
         width: 36px !important; height: 36px !important; min-height: 36px !important;
         padding: 0 !important; border-radius: 50% !important;
         background: #2563eb !important; border: none !important;
@@ -376,7 +369,7 @@ st.markdown(f"""
         background: transparent !important; color: {text_color} !important; -webkit-text-fill-color: {text_color} !important;
     }}
 
-    .starter-spacer {{ min-height: 48vh; }}
+    .starter-spacer {{ min-height: 44vh; }}
     .starter-rows .stButton > button {{
         background: transparent !important; border: none !important; box-shadow: none !important;
         color: {sub_text} !important; padding: 9px 6px !important; font-size: 14.5px !important;
@@ -907,7 +900,7 @@ elif st.session_state.voice_agent_screen:
         st.rerun()
 
 # ==========================================
-# MAIN CHAT VIEW + FIXED BOTTOM PILL BAR (AUTO-CLEARS ON SEND)
+# MAIN CHAT VIEW + ISOLATED FIXED BOTTOM PILL BAR
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -953,7 +946,7 @@ else:
     if st.session_state.think_harder:
         st.markdown('<div class="active-chip">Think Harder Active</div>', unsafe_allow_html=True)
 
-    # '+' Pop-Up Card (Camera, Photos, Create Image/Video, Files, Plugins, Think harder)
+    # '+' Pop-Up Card
     if st.session_state.plus_menu_open:
         st.markdown('<div class="popup-card">', unsafe_allow_html=True)
         if st.button("Camera", key="pm_cam", use_container_width=True):
@@ -1041,37 +1034,35 @@ else:
                     st.rerun()
 
     # ====================================================================
-    # TRUE FIXED BOTTOM PILL DOCK (STAYS LOCKED AT BOTTOM + AUTO-CLEARS)
+    # ISOLATED FIXED BOTTOM PILL BAR (TARGETS ONLY THIS HORIZONTAL ROW)
     # ====================================================================
-    dock_container = st.container()
-    with dock_container:
-        st.markdown('<span class="dock-anchor"></span>', unsafe_allow_html=True)
-        b_plus, b_center, b_mic, b_wave = st.columns([1, 8, 1, 1])
+    b_plus, b_center, b_mic, b_wave = st.columns([1, 8, 1, 1])
 
-        with b_plus:
-            if st.button("×" if st.session_state.plus_menu_open else "+", key="dock_plus"):
-                st.session_state.plus_menu_open = not st.session_state.plus_menu_open
-                st.session_state.plus_tool_active = None
-                st.rerun()
+    with b_plus:
+        st.markdown('<span class="dock-plus-flag" style="display:none;"></span>', unsafe_allow_html=True)
+        if st.button("×" if st.session_state.plus_menu_open else "+", key="dock_plus"):
+            st.session_state.plus_menu_open = not st.session_state.plus_menu_open
+            st.session_state.plus_tool_active = None
+            st.rerun()
 
-        with b_center:
-            with st.form(key="pill_chat_form", clear_on_submit=True):
-                f_in, f_sub = st.columns([8, 1])
-                with f_in:
-                    user_input = st.text_input("msg", placeholder=" ", label_visibility="collapsed")
-                with f_sub:
-                    submitted = st.form_submit_button("↑")
+    with b_center:
+        with st.form(key="pill_chat_form", clear_on_submit=True):
+            f_in, f_sub = st.columns([8, 1])
+            with f_in:
+                user_input = st.text_input("msg", placeholder=" ", label_visibility="collapsed")
+            with f_sub:
+                submitted = st.form_submit_button("↑")
 
-        with b_mic:
-            if st.button("🎙", key="dock_mic"):
-                st.session_state.quick_mic_open = not st.session_state.quick_mic_open
-                st.rerun()
+    with b_mic:
+        if st.button("🎙", key="dock_mic"):
+            st.session_state.quick_mic_open = not st.session_state.quick_mic_open
+            st.rerun()
 
-        with b_wave:
-            if st.button("ılıl", key="dock_voice_agent"):
-                st.session_state.voice_agent_screen = True
-                st.session_state.plus_menu_open = False
-                st.rerun()
+    with b_wave:
+        if st.button("ılıl", key="dock_voice_agent"):
+            st.session_state.voice_agent_screen = True
+            st.session_state.plus_menu_open = False
+            st.rerun()
 
     if submitted and user_input.strip():
         clean_msg = user_input.strip()
