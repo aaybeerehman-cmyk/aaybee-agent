@@ -13,10 +13,20 @@ if "theme_mode" not in st.session_state:
     st.session_state.theme_mode = "dark"
 if "chats" not in st.session_state:
     st.session_state.chats = {"Greeting": []}
+if "chat_meta" not in st.session_state:
+    st.session_state.chat_meta = {"Greeting": {"pinned": False, "archived": False, "locked": False, "project": None}}
 if "active_chat" not in st.session_state:
     st.session_state.active_chat = "Greeting"
 if "menu_open" not in st.session_state:
     st.session_state.menu_open = False
+if "chat_option_target" not in st.session_state:
+    st.session_state.chat_option_target = None
+if "renaming_chat" not in st.session_state:
+    st.session_state.renaming_chat = None
+if "plus_menu_open" not in st.session_state:
+    st.session_state.plus_menu_open = False
+if "plus_tool_active" not in st.session_state:
+    st.session_state.plus_tool_active = None
 if "voice_open" not in st.session_state:
     st.session_state.voice_open = False
 if "speak_last" not in st.session_state:
@@ -25,12 +35,20 @@ if "voice_choice" not in st.session_state:
     st.session_state.voice_choice = "Executive Male (Deep)"
 if "active_agent_mode" not in st.session_state:
     st.session_state.active_agent_mode = "Auto Smart Router"
+if "think_harder" not in st.session_state:
+    st.session_state.think_harder = False
 if "custom_persona" not in st.session_state:
     st.session_state.custom_persona = "Executive, sharp, articulate, concise, zero emojis."
 if "library_notes" not in st.session_state:
     st.session_state.library_notes = []
 if "active_view" not in st.session_state:
     st.session_state.active_view = "chat"
+if "uploaded_context" not in st.session_state:
+    st.session_state.uploaded_context = None
+
+for cname in list(st.session_state.chats.keys()):
+    if cname not in st.session_state.chat_meta:
+        st.session_state.chat_meta[cname] = {"pinned": False, "archived": False, "locked": False, "project": None}
 
 is_dark = st.session_state.theme_mode == "dark"
 
@@ -43,11 +61,12 @@ if is_dark:
     sub_text = "#94a3b8"
     glass_bg = "rgba(255, 255, 255, 0.07)"
     glass_border = "rgba(255, 255, 255, 0.13)"
-    drawer_bg = "rgba(11, 15, 26, 0.97)"
+    drawer_bg = "rgba(11, 15, 26, 0.98)"
+    popup_bg = "rgba(18, 24, 38, 0.98)"
     user_pill_bg = "rgba(37, 99, 235, 0.28)"
     user_pill_border = "rgba(96, 165, 250, 0.35)"
     user_text = "#ffffff"
-    input_bg = "rgba(24, 28, 40, 0.94)"
+    input_bg = "rgba(24, 28, 40, 0.95)"
     input_border = "rgba(255, 255, 255, 0.14)"
     scheme = "dark"
 else:
@@ -56,7 +75,8 @@ else:
     sub_text = "#64748b"
     glass_bg = "rgba(15, 23, 42, 0.05)"
     glass_border = "rgba(15, 23, 42, 0.10)"
-    drawer_bg = "rgba(255, 255, 255, 0.98)"
+    drawer_bg = "rgba(255, 255, 255, 0.99)"
+    popup_bg = "#ffffff"
     user_pill_bg = "#eff6ff"
     user_pill_border = "#dbeafe"
     user_text = "#0f172a"
@@ -90,11 +110,11 @@ st.markdown(f"""
 
     .block-container {{
         padding-top: 1.1rem !important;
-        padding-bottom: 6.2rem !important;
+        padding-bottom: 6.5rem !important;
         max-width: 760px !important;
     }}
 
-    /* Top Header Row: Left '=' + Right Theme & New Chat Pills (Exact ChatGPT Top Bar) */
+    /* Top Header Row Horizontal on Mobile */
     div[data-testid="stHorizontalBlock"]:first-of-type {{
         display: flex !important;
         flex-direction: row !important;
@@ -130,12 +150,12 @@ st.markdown(f"""
         background: {drawer_bg};
         backdrop-filter: blur(34px);
         border: 1px solid {glass_border};
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-        border-radius: 24px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+        border-radius: 26px;
         padding: 16px 14px;
         margin-bottom: 16px;
         width: 100%;
-        max-width: 370px;
+        max-width: 380px;
     }}
     .cgpt-brand {{ font-size: 21px; font-weight: 700; color: {text_color} !important; padding: 0 8px 10px 8px; }}
     .cgpt-sec-label {{ font-size: 11px; font-weight: 600; letter-spacing: 0.7px; color: {sub_text} !important; margin: 14px 0 6px 10px; text-transform: uppercase; }}
@@ -145,6 +165,34 @@ st.markdown(f"""
         font-size: 14.5px !important; font-weight: 500 !important; text-align: left !important; justify-content: flex-start !important; width: 100% !important;
     }}
     .cgpt-menu-list .stButton > button:hover {{ background: {glass_bg} !important; }}
+
+    /* Floating Pop-Up Cards (Chat Context Menu & '+' Input Menu) */
+    .popup-card {{
+        background: {popup_bg};
+        backdrop-filter: blur(30px);
+        border: 1px solid {glass_border};
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+        border-radius: 22px;
+        padding: 12px 10px;
+        margin: 8px 0 14px 0;
+        max-width: 280px;
+    }}
+    .popup-card .stButton > button {{
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: {text_color} !important;
+        border-radius: 12px !important;
+        padding: 9px 12px !important;
+        font-size: 14.5px !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+    }}
+    .popup-card .stButton > button:hover {{
+        background: {glass_bg} !important;
+    }}
 
     .ar-badge {{
         width: 36px; height: 36px; border-radius: 50%;
@@ -191,24 +239,26 @@ st.markdown(f"""
         background: transparent !important; color: {text_color} !important; -webkit-text-fill-color: {text_color} !important;
     }}
 
-    /* Starter Rows Just Above Chat Input (Exact Screenshot 2 Layout) */
-    .starter-spacer {{ min-height: 48vh; }}
+    .starter-spacer {{ min-height: 44vh; }}
     .starter-rows .stButton > button {{
         background: transparent !important; border: none !important; box-shadow: none !important;
         color: {sub_text} !important; padding: 9px 6px !important; font-size: 14.5px !important;
         text-align: left !important; justify-content: flex-start !important;
     }}
 
-    /* Compact Inline Voice Pill Above Input (Only Visible When Voice Waveform Tapped) */
-    .voice-inline-card {{
-        background: {glass_bg};
-        border: 1px solid {glass_border};
-        border-radius: 20px;
-        padding: 10px 14px;
-        margin-bottom: 10px;
+    .active-chip {{
+        display: inline-block;
+        background: rgba(37, 99, 235, 0.16);
+        border: 1px solid rgba(59, 130, 246, 0.38);
+        color: #60a5fa;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 8px;
     }}
 
-    /* Bottom Floating Pill Input Bar (Exact ChatGPT Bottom Pill Style) */
+    /* Bottom Floating Pill Input Bar */
     [data-testid="stBottom"], [data-testid="stBottom"] > div {{ background: transparent !important; }}
     [data-testid="stChatInput"] {{
         background: {input_bg} !important;
@@ -250,7 +300,7 @@ ai_client = get_ai_client(GEMINI_API_KEY)
 messages = st.session_state.chats[st.session_state.active_chat]
 
 # ==========================================
-# ALL SPECIALIZED AGENTS (GPT-5 SERIES + GEMINI 3.x + CREATIVE ENGINES)
+# ALL SPECIALIZED AGENTS
 # ==========================================
 AGENT_PROFILES = {
     "Auto Smart Router": "Automatically adapt to the user's request—fast and concise for casual chat, deep and structured for strategy/research/code, creative for media.",
@@ -276,6 +326,8 @@ AGENT_PROFILES = {
 }
 
 def auto_detect_agent(user_text: str) -> str:
+    if st.session_state.think_harder:
+        return "Gemini Deep Think"
     if st.session_state.active_agent_mode != "Auto Smart Router":
         return st.session_state.active_agent_mode
     t = user_text.lower()
@@ -294,7 +346,7 @@ def auto_detect_agent(user_text: str) -> str:
     return "GPT-5.6 Sol"
 
 # ==========================================
-# LAZY TOOLS (ONLY LOADED WHEN TRIGGERED)
+# LAZY TOOLS
 # ==========================================
 def search_the_world(query: str) -> str:
     """Latest news aur real-time web info search karta hai."""
@@ -385,9 +437,8 @@ def stream_aaybee_brain(chat_history):
     sys_prompt = f"Tumhara naam Aaybee (AB) hai. Active Agent: {routed_agent}. {agent_instruction} Tone: {st.session_state.custom_persona}. Strict Rule: Kabhi emoji use mat karo. Instant, crisp, aur executive jawab do."
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
 
-    # Fastest models first for instant zero-lag replies
     fast_models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
-    if routed_agent in ["Gemini Deep Think", "GPT-5.5", "GPT-5.6 Terra"]:
+    if st.session_state.think_harder or routed_agent in ["Gemini Deep Think", "GPT-5.5", "GPT-5.6 Terra"]:
         fast_models = ["gemini-3.8-flash", "gemini-2.5-pro", "gemini-3.5-flash-lite"]
 
     last_error = ""
@@ -407,6 +458,28 @@ def stream_aaybee_brain(chat_history):
         except Exception as e:
             last_error = f"[{model_name}] {str(e)}"
     yield f"API Error: {last_error}"
+
+def analyze_uploaded_asset(file_obj, user_prompt: str) -> str:
+    data = file_obj.getvalue()
+    mime = file_obj.type or "application/octet-stream"
+    for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
+        try:
+            if mime.startswith("image/") or mime == "application/pdf":
+                res = ai_client.models.generate_content(
+                    model=model_name,
+                    contents=[user_prompt or "Analyze this file cleanly without emojis.", types.Part.from_bytes(data=data, mime_type=mime)]
+                )
+            else:
+                text_data = data.decode("utf-8", errors="ignore")[:15000]
+                res = ai_client.models.generate_content(
+                    model=model_name,
+                    contents=f"{user_prompt or 'Summarize and analyze this file cleanly without emojis:'}\n\n{text_data}"
+                )
+            if res.text:
+                return res.text
+        except Exception:
+            continue
+    return "File analyze nahi ho saki. Dobara koshish karein."
 
 # ==========================================
 # VOICE ENGINE
@@ -457,6 +530,7 @@ def speak_text_in_browser(text):
 
 def toggle_menu():
     st.session_state.menu_open = not st.session_state.menu_open
+    st.session_state.chat_option_target = None
 
 def toggle_theme():
     st.session_state.theme_mode = "light" if st.session_state.theme_mode == "dark" else "dark"
@@ -467,10 +541,12 @@ def toggle_voice():
 def switch_to_chat(title, agent_mode=None, seed_role=None, seed_text=None):
     st.session_state.active_view = "chat"
     st.session_state.menu_open = False
+    st.session_state.chat_option_target = None
     if agent_mode:
         st.session_state.active_agent_mode = agent_mode
     if title not in st.session_state.chats:
         st.session_state.chats[title] = []
+        st.session_state.chat_meta[title] = {"pinned": False, "archived": False, "locked": False, "project": None}
     st.session_state.active_chat = title
     if seed_role and seed_text:
         st.session_state.chats[title].append({"role": seed_role, "content": seed_text})
@@ -481,7 +557,7 @@ def render_user_bubble(text):
     st.markdown(f'<div class="user-pill-row"><div class="user-pill-bubble">{safe}</div></div>', unsafe_allow_html=True)
 
 # ==========================================
-# TOP HEADER (EXACT CLEAN CHATGPT TOP BAR — NO DROPDOWN)
+# TOP HEADER
 # ==========================================
 c_left, c_spacer, c_theme, c_voice, c_new = st.columns([1, 5, 1, 1, 1])
 with c_left:
@@ -494,14 +570,16 @@ with c_new:
     if st.button("✎", key="btn_quick_new"):
         new_name = f"Session {len(st.session_state.chats) + 1}"
         st.session_state.chats[new_name] = []
+        st.session_state.chat_meta[new_name] = {"pinned": False, "archived": False, "locked": False, "project": None}
         st.session_state.active_chat = new_name
         st.session_state.active_agent_mode = "Auto Smart Router"
+        st.session_state.think_harder = False
         st.session_state.active_view = "chat"
         st.session_state.menu_open = False
         st.rerun()
 
 # ==========================================
-# CHATGPT SLIDE-OVER DRAWER
+# CHATGPT SLIDE-OVER DRAWER WITH CHAT CONTEXT POP-UP MENU
 # ==========================================
 if st.session_state.menu_open:
     st.markdown('<div class="cgpt-drawer">', unsafe_allow_html=True)
@@ -521,20 +599,95 @@ if st.session_state.menu_open:
             st.session_state.menu_open = False
             st.rerun()
 
+    # Pinned Section (System Tools + User Pinned Chats)
     st.markdown('<div class="cgpt-sec-label">Pinned</div>', unsafe_allow_html=True)
     if st.button("Live Market Pulse", key="pin_market", use_container_width=True):
         switch_to_chat("Market Pulse", "Auto Smart Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
     if st.button("Post to X", key="pin_x", use_container_width=True):
         switch_to_chat("X Publisher", "Auto Smart Router", "user", "Abhi ki live market aur breaking news dekh kar ek sharp insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
 
+    for cname, meta in list(st.session_state.chat_meta.items()):
+        if meta.get("pinned") and not meta.get("archived") and cname in st.session_state.chats:
+            r1, r2 = st.columns([5, 1])
+            with r1:
+                if st.button(cname, key=f"pchat_{cname}", use_container_width=True):
+                    st.session_state.active_view = "chat"
+                    st.session_state.active_chat = cname
+                    st.session_state.menu_open = False
+                    st.rerun()
+            with r2:
+                if st.button("⋮", key=f"popt_{cname}"):
+                    st.session_state.chat_option_target = None if st.session_state.chat_option_target == cname else cname
+                    st.rerun()
+
+    # Chats Section with ⋮ Context Pop-Up (Pin, Rename, Add to project, Archive, Lock chat, Delete)
     st.markdown('<div class="cgpt-sec-label">Chats</div>', unsafe_allow_html=True)
-    for chat_name in list(st.session_state.chats.keys()):
-        if not search_q or search_q.lower() in chat_name.lower():
-            if st.button(chat_name, key=f"chat_{chat_name}", use_container_width=True):
-                st.session_state.active_view = "chat"
-                st.session_state.active_chat = chat_name
-                st.session_state.menu_open = False
-                st.rerun()
+    for cname in list(st.session_state.chats.keys()):
+        meta = st.session_state.chat_meta.get(cname, {})
+        if meta.get("archived"):
+            continue
+        if not search_q or search_q.lower() in cname.lower():
+            display_label = f"{cname} [Locked]" if meta.get("locked") else cname
+            r1, r2 = st.columns([5, 1])
+            with r1:
+                if st.button(display_label, key=f"chat_{cname}", use_container_width=True):
+                    st.session_state.active_view = "chat"
+                    st.session_state.active_chat = cname
+                    st.session_state.menu_open = False
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+            with r2:
+                if st.button("⋮", key=f"opt_{cname}"):
+                    st.session_state.chat_option_target = None if st.session_state.chat_option_target == cname else cname
+                    st.rerun()
+
+            # ChatGPT-Style Context Pop-Up Card (Matching Screenshot 2)
+            if st.session_state.chat_option_target == cname:
+                st.markdown('<div class="popup-card">', unsafe_allow_html=True)
+                pin_lbl = "Unpin" if meta.get("pinned") else "Pin"
+                if st.button(pin_lbl, key=f"act_pin_{cname}", use_container_width=True):
+                    st.session_state.chat_meta[cname]["pinned"] = not meta.get("pinned")
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+                if st.button("Rename", key=f"act_ren_{cname}", use_container_width=True):
+                    st.session_state.renaming_chat = cname
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+                if st.button("Add to project", key=f"act_proj_{cname}", use_container_width=True):
+                    st.session_state.chat_meta[cname]["project"] = "Active Project"
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+                if st.button("Archive", key=f"act_arch_{cname}", use_container_width=True):
+                    st.session_state.chat_meta[cname]["archived"] = True
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+                lock_lbl = "Unlock chat" if meta.get("locked") else "Lock chat"
+                if st.button(lock_lbl, key=f"act_lock_{cname}", use_container_width=True):
+                    st.session_state.chat_meta[cname]["locked"] = not meta.get("locked")
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+                if st.button("Delete", key=f"act_del_{cname}", use_container_width=True):
+                    del st.session_state.chats[cname]
+                    st.session_state.chat_meta.pop(cname, None)
+                    if not st.session_state.chats:
+                        st.session_state.chats = {"New Session": []}
+                        st.session_state.chat_meta["New Session"] = {"pinned": False, "archived": False, "locked": False, "project": None}
+                    st.session_state.active_chat = list(st.session_state.chats.keys())[0]
+                    st.session_state.chat_option_target = None
+                    st.rerun()
+                st.markdown('</div>', unsafe_allow_html=True)
+
+            if st.session_state.renaming_chat == cname:
+                new_title = st.text_input("New chat name", value=cname, key=f"ren_in_{cname}")
+                if st.button("Save Name", key=f"ren_save_{cname}") and new_title.strip():
+                    clean_t = new_title.strip()
+                    st.session_state.chats[clean_t] = st.session_state.chats.pop(cname)
+                    st.session_state.chat_meta[clean_t] = st.session_state.chat_meta.pop(cname)
+                    if st.session_state.active_chat == cname:
+                        st.session_state.active_chat = clean_t
+                    st.session_state.renaming_chat = None
+                    st.rerun()
+
     st.markdown('</div>', unsafe_allow_html=True)
 
     f1, f2 = st.columns([2.2, 1])
@@ -543,6 +696,7 @@ if st.session_state.menu_open:
         if st.button("+ Chat", key="drawer_new_chat", use_container_width=True):
             new_name = f"Session {len(st.session_state.chats) + 1}"
             st.session_state.chats[new_name] = []
+            st.session_state.chat_meta[new_name] = {"pinned": False, "archived": False, "locked": False, "project": None}
             st.session_state.active_chat = new_name
             st.session_state.active_agent_mode = "Auto Smart Router"
             st.session_state.active_view = "chat"
@@ -604,9 +758,11 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
 
 # ==========================================
-# MAIN CHAT VIEW (EXACT CHATGPT HOME & CHAT LOOK)
+# MAIN CHAT VIEW + '+' POP-UP ACTION MENU
 # ==========================================
 else:
+    messages = st.session_state.chats[st.session_state.active_chat]
+
     for message in messages:
         if message["role"] == "user":
             render_user_bubble(message["content"])
@@ -634,7 +790,6 @@ else:
                     st.session_state.speak_last = False
                     speak_text_in_browser(full_reply)
 
-    # Starter Prompts When Chat is Empty (Matches Screenshot 2 Bottom Rows)
     starter_slot = st.empty()
     if not messages:
         with starter_slot.container():
@@ -646,9 +801,88 @@ else:
                 switch_to_chat(st.session_state.active_chat, seed_role="assistant", seed_text="Text ya topic bhejein — main likh dunga ya polish kar dunga.")
             st.markdown('</div>', unsafe_allow_html=True)
 
+    # Active Mode Indicator Chips (Think Harder / File Ready)
+    if st.session_state.think_harder:
+        st.markdown('<div class="active-chip">Think Harder Active</div>', unsafe_allow_html=True)
+
+    # ChatGPT-Style '+' Pop-Up Menu (Camera, Photos, Video, Files, Plugins, Think harder — Matching Screenshot 3)
+    if st.session_state.plus_menu_open:
+        st.markdown('<div class="popup-card">', unsafe_allow_html=True)
+        if st.button("Camera", key="pm_cam", use_container_width=True):
+            st.session_state.plus_tool_active = "camera"
+            st.session_state.plus_menu_open = False
+            st.rerun()
+        if st.button("Photos", key="pm_photos", use_container_width=True):
+            st.session_state.plus_tool_active = "photos"
+            st.session_state.plus_menu_open = False
+            st.rerun()
+        if st.button("Create Image / Video", key="pm_media", use_container_width=True):
+            st.session_state.plus_tool_active = "media"
+            st.session_state.plus_menu_open = False
+            st.rerun()
+        if st.button("Files", key="pm_files", use_container_width=True):
+            st.session_state.plus_tool_active = "files"
+            st.session_state.plus_menu_open = False
+            st.rerun()
+        if st.button("Plugins", key="pm_plugins", use_container_width=True):
+            st.session_state.plus_tool_active = "plugins"
+            st.session_state.plus_menu_open = False
+            st.rerun()
+        th_lbl = "Think harder (On)" if st.session_state.think_harder else "Think harder"
+        if st.button(th_lbl, key="pm_think", use_container_width=True):
+            st.session_state.think_harder = not st.session_state.think_harder
+            st.session_state.plus_menu_open = False
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    # Sub-Panels Triggered by '+' Menu Selection
+    if st.session_state.plus_tool_active == "camera":
+        cam_img = st.camera_input("Take a photo")
+        if cam_img is not None:
+            st.session_state.uploaded_context = cam_img
+            st.session_state.plus_tool_active = None
+            st.success("Photo attached. Ask AB anything about it.")
+
+    elif st.session_state.plus_tool_active == "photos":
+        up_img = st.file_uploader("Upload photo", type=["png", "jpg", "jpeg", "webp"])
+        if up_img is not None:
+            st.session_state.uploaded_context = up_img
+            st.session_state.plus_tool_active = None
+            st.success("Photo attached. Ask AB anything about it.")
+
+    elif st.session_state.plus_tool_active == "files":
+        up_file = st.file_uploader("Upload file (PDF, CSV, TXT, Excel)", type=["pdf", "csv", "txt", "xlsx", "json"])
+        if up_file is not None:
+            st.session_state.uploaded_context = up_file
+            st.session_state.plus_tool_active = None
+            st.success(f"Attached: {up_file.name}. Ask AB anything about it.")
+
+    elif st.session_state.plus_tool_active == "media":
+        m1, m2 = st.columns(2)
+        with m1:
+            if st.button("Nano Banana 3 Image", use_container_width=True):
+                st.session_state.active_agent_mode = "Nano Banana 3 / Pro"
+                st.session_state.plus_tool_active = None
+                st.rerun()
+        with m2:
+            if st.button("Veo 3.1 Video Script", use_container_width=True):
+                st.session_state.active_agent_mode = "Veo 3.1 / Veo 3"
+                st.session_state.plus_tool_active = None
+                st.rerun()
+
+    elif st.session_state.plus_tool_active == "plugins":
+        p1, p2 = st.columns(2)
+        with p1:
+            if st.button("Live Market Pulse", use_container_width=True):
+                st.session_state.plus_tool_active = None
+                switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price aur 1H setup check karo.")
+        with p2:
+            if st.button("Breaking News", use_container_width=True):
+                st.session_state.plus_tool_active = None
+                switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Abhi ki latest financial aur world breaking news batao.")
+
     # Compact Voice Panel (Opens Only When Top-Right Waveform 'ılıl' Tapped)
     if st.session_state.voice_open:
-        st.markdown('<div class="voice-inline-card">', unsafe_allow_html=True)
         v1, v2 = st.columns([1.4, 2])
         with v1:
             st.session_state.voice_choice = st.selectbox("Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice), label_visibility="collapsed")
@@ -663,18 +897,34 @@ else:
                         st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": spoken_text})
                         st.session_state.speak_last = True
                         st.rerun()
-        st.markdown('</div>', unsafe_allow_html=True)
+
+    # '+' Button Row Right Above Pill Input (Opens Camera/Photos/Files/Plugins/Think Harder)
+    plus_col, _ = st.columns([1, 7])
+    with plus_col:
+        if st.button("+" if not st.session_state.plus_menu_open else "×", key="btn_plus_menu"):
+            st.session_state.plus_menu_open = not st.session_state.plus_menu_open
+            st.session_state.plus_tool_active = None
+            st.rerun()
 
     if user_input := st.chat_input("Ask AB"):
         starter_slot.empty()
         if st.session_state.active_chat == "Greeting" and not messages:
             short_title = user_input[:26].strip() or "Session 1"
             st.session_state.chats[short_title] = st.session_state.chats.pop("Greeting")
+            st.session_state.chat_meta[short_title] = st.session_state.chat_meta.pop("Greeting")
             st.session_state.active_chat = short_title
+
         st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": user_input})
         render_user_bubble(user_input)
+
         with st.chat_message("assistant"):
-            if is_image_request(user_input):
+            if st.session_state.uploaded_context is not None:
+                with st.spinner("Analyzing attachment..."):
+                    file_reply = analyze_uploaded_asset(st.session_state.uploaded_context, user_input)
+                    st.markdown(file_reply)
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": file_reply})
+                st.session_state.uploaded_context = None
+            elif is_image_request(user_input):
                 with st.spinner("Generating visual..."):
                     img_url = build_image_prompt_and_url(user_input)
                     st.image(img_url, use_container_width=True)
