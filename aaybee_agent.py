@@ -21,10 +21,10 @@ st.markdown("""
         color: #f8fafc !important;
     }
 
-    /* Deep Obsidian Frosted Glass Canvas */
+    /* Deep Obsidian Ambient Glass Background */
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        background: radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
-                    radial-gradient(ellipse at 85% 25%, rgba(99, 102, 241, 0.12) 0%, transparent 45%),
+        background: radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.13) 0%, transparent 45%),
+                    radial-gradient(ellipse at 85% 25%, rgba(99, 102, 241, 0.11) 0%, transparent 45%),
                     #060913 !important;
         color: #f8fafc !important;
     }
@@ -37,15 +37,10 @@ st.markdown("""
     .block-container {
         padding-top: 0.9rem !important;
         padding-bottom: 5.5rem !important;
-        max-width: 780px !important;
-        min-height: 92vh !important;
-        display: flex !important;
-        flex-direction: column !important;
+        max-width: 760px !important;
     }
 
-    /* ============================================================
-       FORCE TOP HEADER ROW TO STAY HORIZONTAL ON MOBILE (NO STACK)
-       ============================================================ */
+    /* Top Header Row Horizontal on Mobile */
     div[data-testid="stHorizontalBlock"]:first-of-type {
         display: flex !important;
         flex-direction: row !important;
@@ -53,42 +48,80 @@ st.markdown("""
         justify-content: space-between !important;
         align-items: center !important;
         width: 100% !important;
-        gap: 8px !important;
-        margin-bottom: 12px !important;
+        margin-bottom: 14px !important;
     }
-
     div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {
         width: auto !important;
         flex: 0 0 auto !important;
         min-width: unset !important;
     }
-
-    /* Circular Glass Icon Buttons (Matching ChatGPT Top '=' and Top-Right Icon) */
     div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
-        width: 44px !important;
-        height: 44px !important;
-        min-height: 44px !important;
+        width: 42px !important;
+        height: 42px !important;
+        min-height: 42px !important;
         padding: 0 !important;
         border-radius: 50% !important;
-        background: rgba(255, 255, 255, 0.08) !important;
+        background: rgba(255, 255, 255, 0.07) !important;
         backdrop-filter: blur(22px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
         color: #f8fafc !important;
-        font-size: 18px !important;
-        font-weight: 500 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
+        font-size: 17px !important;
     }
 
-    /* Slide-Over ChatGPT-Style Left Drawer */
+    /* ============================================================
+       EXACT CHATGPT MESSAGE STYLING (NO CARTOON AVATARS)
+       ============================================================ */
+    [data-testid="stChatMessageAvatarUser"],
+    [data-testid="stChatMessageAvatarAssistant"],
+    [data-testid="stChatMessage"] > div:first-child:has(svg) {
+        display: none !important;
+        width: 0px !important;
+    }
+
+    /* Assistant Message: Pure Clean Borderless Text on Canvas (Exact ChatGPT Look) */
+    [data-testid="stChatMessage"] {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 6px 4px !important;
+        margin-bottom: 14px !important;
+    }
+
+    [data-testid="stChatMessage"] p,
+    [data-testid="stChatMessage"] li {
+        font-size: 15.5px !important;
+        line-height: 1.68 !important;
+        letter-spacing: 0.1px !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* User Message Bubble: Right-Aligned Frosted Glass Pill */
+    .user-pill-row {
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
+        margin: 8px 0 14px 0;
+    }
+    .user-pill-bubble {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.14));
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid rgba(125, 211, 252, 0.26);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        padding: 10px 18px;
+        border-radius: 22px;
+        max-width: 82%;
+        font-size: 15px;
+        line-height: 1.55;
+        word-wrap: break-word;
+    }
+
+    /* Slide-Over ChatGPT-Style Drawer */
     .drawer-overlay {
-        position: relative;
-        background: linear-gradient(180deg, rgba(11, 16, 30, 0.95) 0%, rgba(6, 9, 18, 0.98) 100%);
+        background: linear-gradient(180deg, rgba(11, 16, 30, 0.96) 0%, rgba(6, 9, 18, 0.98) 100%);
         backdrop-filter: blur(34px) saturate(190%);
-        -webkit-backdrop-filter: blur(34px) saturate(190%);
         border: 1px solid rgba(255, 255, 255, 0.14);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
         border-radius: 26px;
@@ -96,141 +129,72 @@ st.markdown("""
         margin-bottom: 16px;
         max-width: 340px;
     }
-
-    .drawer-header-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0 6px 12px 6px;
-    }
-
-    .drawer-brand {
-        font-size: 21px;
-        font-weight: 700;
-        color: #ffffff !important;
-        letter-spacing: 0.3px;
-    }
-
-    .drawer-section {
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.8px;
-        color: #94a3b8 !important;
-        margin: 16px 0 6px 10px;
-    }
-
-    /* Borderless Clean Drawer List Items (Exact ChatGPT Sidebar Style) */
+    .drawer-brand { font-size: 21px; font-weight: 700; color: #ffffff !important; padding: 0 6px 12px 6px; }
+    .drawer-section { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; color: #94a3b8 !important; margin: 16px 0 6px 10px; }
     .drawer-list .stButton > button {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        color: #e2e8f0 !important;
-        border-radius: 14px !important;
-        padding: 9px 12px !important;
-        font-size: 14.5px !important;
-        font-weight: 500 !important;
-        text-align: left !important;
-        justify-content: flex-start !important;
-        width: 100% !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+        color: #e2e8f0 !important; border-radius: 14px !important; padding: 9px 12px !important;
+        font-size: 14.5px !important; font-weight: 500 !important; text-align: left !important; justify-content: flex-start !important;
     }
-
-    .drawer-list .stButton > button:hover {
-        background: rgba(255, 255, 255, 0.08) !important;
-        color: #ffffff !important;
-    }
-
-    /* Blue Pill "+ Chat" Button at Bottom of Drawer */
+    .drawer-list .stButton > button:hover { background: rgba(255, 255, 255, 0.08) !important; color: #ffffff !important; }
     .drawer-blue-btn .stButton > button {
-        background: linear-gradient(135deg, #2563eb, #3b82f6) !important;
-        border: none !important;
-        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45) !important;
-        color: #ffffff !important;
-        border-radius: 999px !important;
-        padding: 10px 20px !important;
-        font-size: 14px !important;
-        font-weight: 600 !important;
-        margin-top: 12px !important;
+        background: linear-gradient(135deg, #2563eb, #3b82f6) !important; border: none !important;
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45) !important; color: #ffffff !important;
+        border-radius: 999px !important; padding: 10px 20px !important; font-size: 14px !important; font-weight: 600 !important; margin-top: 12px !important;
     }
 
-    /* Bottom-Anchored Borderless Starter Rows (Matching Screenshot 1) */
-    .starter-spacer {
-        flex: 1 1 auto;
-        min-height: 46vh;
-    }
-
+    /* Clean Borderless Starter Rows */
+    .starter-spacer { min-height: 46vh; }
     .starter-rows .stButton > button {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        color: #cbd5e1 !important;
-        padding: 10px 6px !important;
-        font-size: 14.5px !important;
-        font-weight: 500 !important;
-        text-align: left !important;
-        justify-content: flex-start !important;
-    }
-
-    .starter-rows .stButton > button:hover {
-        color: #ffffff !important;
-        background: rgba(255, 255, 255, 0.04) !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+        color: #cbd5e1 !important; padding: 10px 6px !important; font-size: 14.5px !important;
+        text-align: left !important; justify-content: flex-start !important;
     }
 
     /* General Buttons & Dark Inputs */
     .stButton > button {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        color: #f8fafc !important;
-        border-radius: 16px !important;
+        background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        color: #f8fafc !important; border-radius: 16px !important;
     }
     .stButton > button p, .stButton > button span { color: inherit !important; }
-
     .stTextInput > div > div, .stTextArea > div > div {
-        background: rgba(255, 255, 255, 0.07) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        border-radius: 999px !important;
-        color: #f8fafc !important;
+        background: rgba(255, 255, 255, 0.07) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 999px !important; color: #f8fafc !important;
     }
     .stTextArea > div > div { border-radius: 18px !important; }
     .stTextInput input, .stTextArea textarea {
-        background: transparent !important;
-        color: #f8fafc !important;
-        -webkit-text-fill-color: #f8fafc !important;
+        background: transparent !important; color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important;
     }
 
-    /* Frosted Glass Chat Messages */
-    [data-testid="stChatMessage"] {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
-        backdrop-filter: blur(26px) saturate(180%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.11) !important;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-        border-radius: 22px !important;
-        padding: 14px 18px !important;
-        margin-bottom: 12px !important;
-    }
-    [data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li {
-        font-size: 15px !important; line-height: 1.65 !important; color: #f1f5f9 !important;
-    }
-
-    /* Floating Pill Chat Input with Subtle Neon Cyan Glow (No Red Border) */
+    /* ============================================================
+       SEAMLESS SINGLE-LAYER NEON GLASS PILL INPUT (NO INNER BOX)
+       ============================================================ */
     [data-testid="stBottom"], [data-testid="stBottom"] > div { background: transparent !important; }
     [data-testid="stChatInput"] {
-        background: rgba(18, 25, 42, 0.88) !important;
+        background: rgba(16, 22, 38, 0.88) !important;
         backdrop-filter: blur(28px) saturate(190%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.34) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.35) !important;
         border-radius: 999px !important;
         box-shadow: 0 0 22px rgba(56, 189, 248, 0.18), 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
-        padding: 3px 8px !important;
+        padding: 4px 10px !important;
     }
-    [data-testid="stChatInput"]:focus-within,
-    [data-testid="stChatInput"] > div:focus-within,
-    [data-testid="stChatInput"] textarea:focus {
-        border-color: rgba(96, 165, 250, 0.88) !important;
-        outline: none !important;
+    [data-testid="stChatInput"]:focus-within {
+        border-color: rgba(96, 165, 250, 0.90) !important;
         box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
     }
-    [data-testid="stChatInput"] > div { border: none !important; box-shadow: none !important; background: transparent !important; }
+    [data-testid="stChatInput"] div,
     [data-testid="stChatInput"] textarea {
-        color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important; font-size: 15px !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
+    [data-testid="stChatInput"] textarea {
+        color: #f8fafc !important;
+        -webkit-text-fill-color: #f8fafc !important;
+        font-size: 15px !important;
+        padding-left: 8px !important;
     }
     [data-testid="stChatInput"] textarea::placeholder { color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important; }
     [data-testid="stChatInputSubmitButton"] {
@@ -384,8 +348,12 @@ def switch_to_chat(title, seed_role=None, seed_text=None):
         st.session_state.chats[title].append({"role": seed_role, "content": seed_text})
     st.rerun()
 
+def render_user_bubble(text):
+    safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
+    st.markdown(f'<div class="user-pill-row"><div class="user-pill-bubble">{safe}</div></div>', unsafe_allow_html=True)
+
 # ==========================================
-# TOP HEADER: CIRCULAR '=' LEFT + CIRCULAR VOICE/NEW RIGHT
+# TOP HEADER: CIRCULAR '=' LEFT + CIRCULAR VOICE RIGHT
 # ==========================================
 col_left, col_right = st.columns([1, 1])
 with col_left:
@@ -400,22 +368,15 @@ with col_right:
         st.rerun()
 
 # ==========================================
-# SLIDE-OVER CHATGPT-STYLE DRAWER (WHEN '=' TAPPED)
+# SLIDE-OVER CHATGPT-STYLE DRAWER
 # ==========================================
 if st.session_state.menu_open:
     st.markdown('<div class="drawer-overlay">', unsafe_allow_html=True)
-    st.markdown('<div class="drawer-header-row"><div class="drawer-brand">AB</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="drawer-brand">AB</div>', unsafe_allow_html=True)
     search_q = st.text_input("Search", placeholder="Search...", label_visibility="collapsed")
 
     st.markdown('<div class="drawer-list">', unsafe_allow_html=True)
-    nav_items = [
-        ("Images", "images"),
-        ("Library", "library"),
-        ("Customize", "customize"),
-        ("Projects", "projects"),
-        ("Explore", "explore")
-    ]
-    for label, view_name in nav_items:
+    for label, view_name in [("Images", "images"), ("Library", "library"), ("Customize", "customize"), ("Projects", "projects"), ("Explore", "explore")]:
         if st.button(label, key=f"nav_{view_name}", use_container_width=True):
             st.session_state.active_view = view_name
             st.session_state.menu_open = False
@@ -453,9 +414,6 @@ if st.session_state.menu_open:
         st.rerun()
     st.markdown('</div></div>', unsafe_allow_html=True)
 
-# ==========================================
-# VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE / CHAT
-# ==========================================
 elif st.session_state.active_view == "images":
     st.markdown("### Images")
     img_prompt = st.text_input("Describe the image or sticker to create...")
@@ -524,10 +482,15 @@ else:
                     st.session_state.speak_last = True
                     st.rerun()
 
+    # Render Messages (Exact ChatGPT Style: User Right Pill + Assistant Clean Borderless Text)
     for message in messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+        if message["role"] == "user":
+            render_user_bubble(message["content"])
+        else:
+            with st.chat_message("assistant"):
+                st.markdown(message["content"])
 
+    # Execute AI Reply if Last Message is User
     if messages and messages[-1]["role"] == "user":
         with st.chat_message("assistant"):
             full_reply = st.write_stream(stream_aaybee_brain(messages))
@@ -537,23 +500,26 @@ else:
             st.session_state.speak_last = False
             speak_text_in_browser(full_reply)
 
+    # Starter Placeholder Container (Disappears Immediately on First Message)
+    starter_slot = st.empty()
     if not messages:
-        st.markdown('<div class="starter-spacer"></div><div class="starter-rows">', unsafe_allow_html=True)
-        if st.button("Create an image or sticker", key="st_img", use_container_width=True):
-            st.session_state.active_view = "images"
-            st.rerun()
-        if st.button("Write or edit", key="st_write", use_container_width=True):
-            switch_to_chat(st.session_state.active_chat, "assistant", "Text ya topic bhejein — main likh dunga ya polish kar dunga.")
-        st.markdown('</div>', unsafe_allow_html=True)
+        with starter_slot.container():
+            st.markdown('<div class="starter-spacer"></div><div class="starter-rows">', unsafe_allow_html=True)
+            if st.button("Create an image or sticker", key="st_img", use_container_width=True):
+                st.session_state.active_view = "images"
+                st.rerun()
+            if st.button("Write or edit", key="st_write", use_container_width=True):
+                switch_to_chat(st.session_state.active_chat, "assistant", "Text ya topic bhejein — main likh dunga ya polish kar dunga.")
+            st.markdown('</div>', unsafe_allow_html=True)
 
     if user_input := st.chat_input("Ask AB"):
+        starter_slot.empty()
         if st.session_state.active_chat == "New Session" and not messages:
             short_title = user_input[:26].strip() or "Session 1"
             st.session_state.chats[short_title] = st.session_state.chats.pop("New Session")
             st.session_state.active_chat = short_title
         st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": user_input})
-        with st.chat_message("user"):
-            st.markdown(user_input)
+        render_user_bubble(user_input)
         with st.chat_message("assistant"):
             full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
