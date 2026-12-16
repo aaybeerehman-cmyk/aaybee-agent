@@ -7,111 +7,170 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 1. PAGE CONFIG & PREMIUM GLASSMORPHIC UI
+# 1. PAGE CONFIG & ULTRA-GLASSMORPHIC UI
 # ==========================================
-st.set_page_config(page_title="Aaybee (AB)", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="AAYBEE (AB)", layout="wide", initial_sidebar_state="collapsed")
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
 
     html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
     }
 
-    /* Deep Executive Glass Background */
+    /* Deep Obsidian Ambient Glass Canvas */
     .stApp {
-        background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
-                    radial-gradient(circle at 85% 80%, rgba(129, 140, 248, 0.14), transparent 45%),
-                    linear-gradient(135deg, #070b14 0%, #0f172a 50%, #090d16 100%);
-        color: #f1f5f9;
+        background:
+            radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+            radial-gradient(ellipse at 85% 20%, rgba(168, 85, 247, 0.12) 0%, transparent 45%),
+            radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.10) 0%, transparent 50%),
+            #04070d;
+        color: #f8fafc;
     }
 
-    /* Hide Streamlit default header/footer clutter */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    header {background: transparent !important;}
+    /* Hide Default Chrome */
+    #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
+        visibility: hidden !important;
+        display: none !important;
+    }
+    header {
+        background: transparent !important;
+    }
 
-    /* Frosted Glass Header Bar */
+    /* Top Frosted Glass Header */
     .glass-header {
-        background: rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.10);
-        border-radius: 18px;
-        padding: 18px 22px;
-        margin-bottom: 20px;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+        backdrop-filter: blur(28px) saturate(180%);
+        -webkit-backdrop-filter: blur(28px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow:
+            0 12px 40px rgba(0, 0, 0, 0.45),
+            inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        border-radius: 22px;
+        padding: 20px 26px;
+        margin-bottom: 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
     }
 
     .brand-title {
-        font-size: 22px;
+        font-size: 21px;
         font-weight: 700;
-        letter-spacing: 0.8px;
-        color: #f8fafc;
+        letter-spacing: 2.2px;
+        background: linear-gradient(90deg, #ffffff 0%, #bae6fd 60%, #7dd3fc 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
         margin: 0;
     }
 
     .brand-sub {
-        font-size: 13px;
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: 0.6px;
         color: #94a3b8;
         margin-top: 4px;
     }
 
-    /* Glassmorphic Chat Bubbles */
+    .status-pill {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1.2px;
+        color: #bae6fd;
+        background: rgba(56, 189, 248, 0.10);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        padding: 6px 14px;
+        border-radius: 999px;
+        text-transform: uppercase;
+    }
+
+    /* Frosted Glass Chat Messages */
     [data-testid="stChatMessage"] {
-        background: rgba(255, 255, 255, 0.045) !important;
-        backdrop-filter: blur(16px) !important;
-        -webkit-backdrop-filter: blur(16px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.09) !important;
-        border-radius: 16px !important;
-        padding: 14px 18px !important;
-        margin-bottom: 12px !important;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+        backdrop-filter: blur(24px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        box-shadow:
+            0 8px 30px rgba(0, 0, 0, 0.35),
+            inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+        border-radius: 20px !important;
+        padding: 16px 20px !important;
+        margin-bottom: 14px !important;
+    }
+
+    [data-testid="stChatMessage"] p,
+    [data-testid="stChatMessage"] li {
+        font-size: 15px !important;
+        line-height: 1.68 !important;
+        letter-spacing: 0.15px !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Minimal Glass Avatar Badge */
+    [data-testid="stChatMessageAvatarUser"],
+    [data-testid="stChatMessageAvatarAssistant"] {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+        border-radius: 12px !important;
     }
 
     /* Glass Cards inside Sidebar */
     .glass-card {
-        background: rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(255, 255, 255, 0.10);
-        border-radius: 14px;
-        padding: 14px;
-        margin-bottom: 12px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        border-radius: 16px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
         font-size: 13px;
-        line-height: 1.5;
+        line-height: 1.55;
+        color: #e2e8f0;
     }
 
-    /* Sidebar Glass Effect */
+    /* Frosted Sidebar */
     [data-testid="stSidebar"] {
-        background: rgba(10, 15, 28, 0.82) !important;
-        backdrop-filter: blur(22px) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        background: rgba(6, 10, 19, 0.78) !important;
+        backdrop-filter: blur(30px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
     }
 
-    /* Glass Buttons */
+    /* Crystal Glass Buttons */
     .stButton > button {
-        background: rgba(255, 255, 255, 0.06) !important;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)) !important;
         color: #f8fafc !important;
         border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        border-radius: 12px !important;
-        padding: 10px 14px !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+        border-radius: 14px !important;
+        padding: 10px 16px !important;
+        font-size: 13px !important;
         font-weight: 500 !important;
-        transition: all 0.2s ease !important;
+        letter-spacing: 0.3px !important;
+        transition: all 0.25s ease !important;
     }
 
     .stButton > button:hover {
-        background: rgba(56, 189, 248, 0.16) !important;
-        border-color: rgba(56, 189, 248, 0.45) !important;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(56, 189, 248, 0.08)) !important;
+        border-color: rgba(125, 211, 252, 0.45) !important;
+        transform: translateY(-1px);
     }
 
-    /* Bottom Chat Input Bar Glass Styling */
+    /* Bottom Floating Glass Input Box */
     [data-testid="stChatInput"] {
-        background: rgba(15, 23, 42, 0.75) !important;
-        backdrop-filter: blur(18px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        border-radius: 16px !important;
+        background: rgba(15, 23, 42, 0.65) !important;
+        backdrop-filter: blur(26px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        box-shadow:
+            0 10px 35px rgba(0, 0, 0, 0.5),
+            inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+        border-radius: 18px !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -125,7 +184,7 @@ X_API_SECRET = st.secrets.get("X_API_SECRET", "").strip()
 X_ACCESS_TOKEN = st.secrets.get("X_ACCESS_TOKEN", "").strip()
 X_ACCESS_SECRET = st.secrets.get("X_ACCESS_SECRET", "").strip()
 
-ai_client = genai.Client(api_key=GEMINI_API_KEY)
+ai_client = genai.Client(api_key=GEMINI_API_KEY, http_options={"api_version": "v1beta"})
 
 # ==========================================
 # 3. AAYBEE (AB) TOOLS
@@ -200,18 +259,35 @@ def publish_on_x(post_text: str) -> str:
         return f"X post failed: {str(e)}"
 
 # ==========================================
-# 4. FAST STREAMING BRAIN (NO EMOJIS)
+# 4. AUTO-DETECT AVAILABLE GEMINI MODEL
 # ==========================================
+
+@st.cache_data(ttl=3600)
+def get_working_models():
+    candidates = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash-lite"]
+    try:
+        available = []
+        for m in ai_client.models.list():
+            name = m.name.replace("models/", "")
+            if "gemini" in name and "flash" in name and "tts" not in name and "image" not in name:
+                available.append(name)
+        if available:
+            available.sort(reverse=True)
+            return available + candidates
+    except Exception:
+        pass
+    return candidates
 
 SYSTEM_INSTRUCTION = """
 Tumhara naam Aaybee hai, aur log tumhe 'AB' keh kar bulate hain.
-Tum ek ultra-fast, sharp, aur executive Personal AI Assistant ho.
+Tum ek ultra-refined, sharp, aur executive Personal AI Co-Pilot ho.
 
-Strict Rules:
-1. KABHI BHI koi emoji use mat karo. Apne har jawab mein bilkul clean, professional, aur plain text/markdown formatting rakho.
-2. Seedha aur tezi se jawab do. Normal conversation, translation, email drafting, grammar/spell polishing, aur general sawalon mein koi external tool call mat karo—foran apni intelligence se jawab do taake response instant aaye.
-3. Sirf tab tools use karo jab user explicitly live market prices (Gold, Forex, Crypto), breaking news, current web search, ya X (Twitter) par post karne ko kahe.
-4. User jis zuban mein baat kare (Roman Urdu, English, Urdu, ya Arabic), usi ke mutabiq natural aur polished jawab do. Agar user text polish ya translate karne ko kahe, toh clean aur accurate output do.
+Tone & Style Rules:
+1. Apni guftagu mein ek composed, intelligent, aur high-caliber executive vibe rakho — bilkul crisp, articulate, aur to-the-point. Faltu filler, over-excitement, ya robotic introductions mat do.
+2. KABHI BHI koi emoji use mat karo. Sirf clean typography aur structured markdown use karo.
+3. Normal conversation, translation, email drafting, aur text polishing mein koi external tool call mat karo—foran apni intelligence se jawab do taake response instant aaye.
+4. Jab user kisi text ko polish ya translate karne ko kahe, toh bina lambi tamheed ke seedha refined, natural, aur high-impact version pesh karo.
+5. Sirf tab tools use karo jab user explicitly live market prices (Gold, Forex, Crypto), breaking news, current web search, ya X (Twitter) par post karne ko kahe.
 """
 
 def stream_aaybee_brain(chat_history):
@@ -225,7 +301,7 @@ def stream_aaybee_brain(chat_history):
         contents.append(types.Content(role=role, parts=[types.Part.from_text(text=msg["content"])]))
 
     last_error = ""
-    for model_name in ["gemini-3.8-flash", "gemini-flash-latest"]:
+    for model_name in get_working_models():
         try:
             response_stream = ai_client.models.generate_content_stream(
                 model=model_name,
@@ -233,7 +309,7 @@ def stream_aaybee_brain(chat_history):
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_INSTRUCTION,
                     tools=[search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x],
-                    temperature=0.6
+                    temperature=0.55
                 )
             )
             has_yielded = False
@@ -244,7 +320,7 @@ def stream_aaybee_brain(chat_history):
             if has_yielded:
                 return
         except Exception as e:
-            last_error = str(e)
+            last_error = f"[{model_name}] {str(e)}"
             continue
 
     yield f"API Error: {last_error}"
@@ -254,11 +330,11 @@ def stream_aaybee_brain(chat_history):
 # ==========================================
 
 with st.sidebar:
-    st.markdown('<div class="brand-title">AAYBEE (AB)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="brand-sub">Executive AI Co-Pilot</div>', unsafe_allow_html=True)
+    st.markdown('<div class="brand-title">AAYBEE</div>', unsafe_allow_html=True)
+    st.markdown('<div class="brand-sub">Executive Intelligence</div>', unsafe_allow_html=True)
     st.divider()
     
-    st.markdown("**Quick Market Pulse**")
+    st.markdown("**Live Market Pulse**")
     if st.button("Refresh Live Markets", use_container_width=True):
         st.session_state["quick_market"] = (
             f"**Gold (GC=F)**\n{get_market_setup('GC=F')}\n\n"
@@ -279,33 +355,30 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
 
-# Top Glass Header
+# Top Frosted Glass Header
 st.markdown("""
 <div class="glass-header">
-    <div class="brand-title">AAYBEE (AB)</div>
-    <div class="brand-sub">Personal AI Co-Pilot • Market Intelligence • Writing & Translation • X Automation</div>
+    <div>
+        <div class="brand-title">AAYBEE</div>
+        <div class="brand-sub">Personal Co-Pilot • Market Intelligence • Executive Writing</div>
+    </div>
+    <div class="status-pill">AB Online</div>
 </div>
 """, unsafe_allow_html=True)
 
 if "messages" not in st.session_state:
-    st.session_state.messages = [
-        {
-            "role": "assistant",
-            "content": "Salam. Main Aaybee (AB) hoon. Bataiye aaj kya karna hai — market setup dekhna hai, koi email ya text polish karna hai, translation chahiye, ya X par kuch post karna hai?"
-        }
-    ]
+    st.session_state.messages = []
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# Handle pending button prompt if triggered from sidebar
 if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
     with st.chat_message("assistant"):
         full_reply = st.write_stream(stream_aaybee_brain(st.session_state.messages))
     st.session_state.messages.append({"role": "assistant", "content": full_reply})
 
-if user_input := st.chat_input("Command Aaybee (AB)..."):
+if user_input := st.chat_input("Ask or command AB..."):
     st.session_state.messages.append({"role": "user", "content": user_input})
     with st.chat_message("user"):
         st.markdown(user_input)
