@@ -38,15 +38,18 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. SECURE SECRETS (Cloud Se Keys Uthayega)
+# 2. SECURE SECRETS & AI CLIENT INIT
 # ==========================================
-GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
-X_API_KEY = st.secrets["X_API_KEY"]
-X_API_SECRET = st.secrets["X_API_SECRET"]
-X_ACCESS_TOKEN = st.secrets["X_ACCESS_TOKEN"]
-X_ACCESS_SECRET = st.secrets["X_ACCESS_SECRET"]
+GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "").strip()
+X_API_KEY = st.secrets.get("X_API_KEY", "").strip()
+X_API_SECRET = st.secrets.get("X_API_SECRET", "").strip()
+X_ACCESS_TOKEN = st.secrets.get("X_ACCESS_TOKEN", "").strip()
+X_ACCESS_SECRET = st.secrets.get("X_ACCESS_SECRET", "").strip()
 
-ai_client = genai.Client(api_key=GEMINI_API_KEY)
+if GEMINI_API_KEY.startswith("AQ."):
+    ai_client = genai.Client(vertexai=True, api_key=GEMINI_API_KEY)
+else:
+    ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 # ==========================================
 # 3. AAYBEE (AB) KE TOOLS
@@ -108,6 +111,8 @@ def get_breaking_financial_news() -> str:
 
 def publish_on_x(post_text: str) -> str:
     """X (Twitter) account par post publish karta hai."""
+    if not all([X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET]):
+        return "X (Twitter) keys abhi Streamlit Secrets mein set nahi hain. Pehle woh daalein."
     try:
         x_client = tweepy.Client(
             consumer_key=X_API_KEY,
@@ -122,7 +127,7 @@ def publish_on_x(post_text: str) -> str:
         return f"X post failed: {str(e)}"
 
 # ==========================================
-# 4. AAYBEE (AB) BRAIN
+# 4. AAYBEE (AB) BRAIN WITH AUTO-FALLBACK
 # ==========================================
 
 SYSTEM_INSTRUCTION = """
@@ -138,21 +143,32 @@ Tumhari Khasiyat:
 """
 
 def run_aaybee_brain(chat_history):
+    if not GEMINI_API_KEY:
+        return "⚠️ Streamlit Secrets mein GEMINI_API_KEY missing hai."
+
     contents = []
     for msg in chat_history:
         role = "user" if msg["role"] == "user" else "model"
         contents.append(types.Content(role=role, parts=[types.Part.from_text(text=msg["content"])]))
 
-    response = ai_client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-            tools=[search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x],
-            temperature=0.7
-        )
-    )
-    return response.text
+    last_error = ""
+    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+        try:
+            response = ai_client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_INSTRUCTION,
+                    tools=[search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x],
+                    temperature=0.7
+                )
+            )
+            return response.text
+        except Exception as e:
+            last_error = str(e)
+            continue
+
+    return f"⚠️ API Error: {last_error}"
 
 # ==========================================
 # 5. UI LAYOUT: SIDEBAR + DEDICATED CHAT BOX
