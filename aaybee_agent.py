@@ -2,8 +2,6 @@ import streamlit as st
 import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
-import urllib.parse
-import urllib.request
 import time
 import json
 import os
@@ -13,7 +11,7 @@ import re
 st.set_page_config(page_title="AB", layout="wide", initial_sidebar_state="collapsed")
 
 # ==========================================
-# PERSISTENT DISK STORAGE (CHATS NEVER VANISH ON REFRESH)
+# PERSISTENT DISK STORAGE
 # ==========================================
 HISTORY_FILE = "ab_chat_history.json"
 
@@ -34,10 +32,8 @@ def save_persistent_data():
             clean_msgs = []
             for m in msgs:
                 item = {"role": m["role"], "content": m["content"]}
-                if m.get("image_url"):
-                    item["image_url"] = m["image_url"]
-                if m.get("video_data") and m["video_data"].get("type") == "motion_canvas":
-                    item["video_data"] = m["video_data"]
+                if m.get("image_b64"):
+                    item["image_b64"] = m["image_b64"]
                 clean_msgs.append(item)
             clean_chats[k] = clean_msgs
         with open(HISTORY_FILE, "w", encoding="utf-8") as f:
@@ -66,16 +62,12 @@ if "plus_tool_active" not in st.session_state:
     st.session_state.plus_tool_active = None
 if "voice_agent_screen" not in st.session_state:
     st.session_state.voice_agent_screen = False
-if "voice_settings_open" not in st.session_state:
-    st.session_state.voice_settings_open = False
-if "speak_last" not in st.session_state:
-    st.session_state.speak_last = False
 if "voice_choice" not in st.session_state:
     st.session_state.voice_choice = "Auto Multilingual (Urdu / Hindi / English)"
 if "active_agent_mode" not in st.session_state:
-    st.session_state.active_agent_mode = "Auto Smart Router"
+    st.session_state.active_agent_mode = "Auto DeepThink Router"
 if "think_harder" not in st.session_state:
-    st.session_state.think_harder = False
+    st.session_state.think_harder = True
 if "custom_persona" not in st.session_state:
     st.session_state.custom_persona = "Executive, sharp, articulate, concise, zero emojis."
 if "library_notes" not in st.session_state:
@@ -429,38 +421,36 @@ def get_ai_client(key):
 ai_client = get_ai_client(GEMINI_API_KEY)
 
 # ==========================================
-# ALL SPECIALIZED AGENTS
+# ALL SPECIALIZED AGENTS (DEEPTHINKER UPGRADED)
 # ==========================================
 AGENT_PROFILES = {
-    "Auto Smart Router": "Automatically adapt to the user's request—fast and concise for casual chat, deep and structured for strategy/research/code, creative for media.",
-    "GPT-5.6 Sol": "You are operating in GPT-5.6 Sol mode: radiant clarity, ultra-fast creative synthesis, warm executive articulation.",
-    "GPT-5.6 Terra": "You are operating in GPT-5.6 Terra mode: deeply grounded, practical, data-driven, structured real-world execution.",
-    "GPT-5.6 Luna": "You are operating in GPT-5.6 Luna mode: calm, intuitive, reflective, nuanced communication and emotional intelligence.",
-    "GPT-5.5": "You are operating in GPT-5.5 flagship mode: multi-step reasoning, high-precision synthesis, crisp executive delivery.",
-    "GPT-5.4": "You are operating in GPT-5.4 mode: balanced analytical speed and structured problem solving.",
-    "GPT-5.3": "You are operating in GPT-5.3 mode: clear, direct, structured answers.",
-    "GPT-5.2": "You are operating in GPT-5.2 mode: reliable, articulate, concise responses.",
-    "GPT-5.1": "You are operating in GPT-5.1 mode: sharp conversational intelligence and clean formatting.",
-    "GPT-5": "You are operating in GPT-5 mode: comprehensive reasoning and versatile task execution.",
-    "GPT-4o": "You are operating in GPT-4o omni-mode: fast, natural, conversational, multi-domain assistant.",
-    "GPT-4": "You are operating in GPT-4 classic mode: methodical, thorough, disciplined responses.",
-    "GPT-3.5": "You are operating in GPT-3.5 turbo mode: instant, lightweight, ultra-brief replies.",
-    "Gemini Nano": "You are Gemini Nano (on-device ultra-fast mode): reply in 1 to 2 crisp, instant sentences.",
-    "Gemini Deep Research": "You are Gemini Deep Research agent: deliver comprehensive, multi-angle, structured research reports and use live web search when needed.",
-    "Gemini Deep Think": "You are Gemini Deep Think mode: break down complex problems step-by-step with rigorous logic before giving the final answer.",
-    "Nano Banana 3 / Pro": "You are Nano Banana 3 / Nano Banana Pro visual engine: generate vivid images directly.",
-    "Veo 3.1 / Veo 3": "You are Veo 3.1 / Veo 3 video engine: generate playable video clips directly.",
-    "Lyria 3.5 / Lyria 4": "You are Lyria 3.5 / Lyria 4 music composer: create complete song lyrics, tempo/BPM, instrumentation, and audio generation prompts.",
-    "Genie": "You are Genie interactive world and app architect: build playable mini-games, interactive HTML/JS tools, and creative worlds."
+    "Auto DeepThink Router": "Think deeply first to understand user intent, realism, and nuances. Deliver sharp, authentic, high-caliber results.",
+    "GPT-5.6 Sol": "Operating in GPT-5.6 Sol mode: radiant clarity, ultra-fast creative synthesis, warm executive articulation.",
+    "GPT-5.6 Terra": "Operating in GPT-5.6 Terra mode: deeply grounded, practical, data-driven, structured real-world execution.",
+    "GPT-5.6 Luna": "Operating in GPT-5.6 Luna mode: calm, intuitive, reflective, nuanced communication and emotional intelligence.",
+    "GPT-5.5": "Operating in GPT-5.5 flagship mode: multi-step deep reasoning, high-precision synthesis, crisp executive delivery.",
+    "GPT-5.4": "Operating in GPT-5.4 mode: balanced analytical speed and structured problem solving.",
+    "GPT-5.3": "Operating in GPT-5.3 mode: clear, direct, structured answers.",
+    "GPT-5.2": "Operating in GPT-5.2 mode: reliable, articulate, concise responses.",
+    "GPT-5.1": "Operating in GPT-5.1 mode: sharp conversational intelligence and clean formatting.",
+    "GPT-5": "Operating in GPT-5 mode: comprehensive reasoning and versatile task execution.",
+    "GPT-4o": "Operating in GPT-4o omni-mode: fast, natural, conversational, multi-domain assistant.",
+    "GPT-4": "Operating in GPT-4 classic mode: methodical, thorough, disciplined responses.",
+    "GPT-3.5": "Operating in GPT-3.5 turbo mode: instant, lightweight, ultra-brief replies.",
+    "Gemini Nano": "Gemini Nano (on-device ultra-fast mode): reply in 1 to 2 crisp, instant sentences.",
+    "Gemini Deep Research": "Gemini Deep Research agent: deliver comprehensive, multi-angle, structured research reports and use live web search when needed.",
+    "Gemini Deep Think": "Gemini Deep Think mode: break down complex problems step-by-step with rigorous logic before giving the final answer.",
+    "Nano Banana 3 / Pro": "Nano Banana 3 / Nano Banana Pro photorealistic engine: generate real camera-grade images.",
+    "Veo 3.1 / Veo 3": "Veo 3.1 / Veo 3 native cinema & mobile-footage video engine: generate authentic real-world video.",
+    "Lyria 3.5 / Lyria 4": "Lyria 3.5 / Lyria 4 music composer: create complete song lyrics, tempo/BPM, instrumentation, and audio generation prompts.",
+    "Genie": "Genie interactive world and app architect: build playable mini-games, interactive HTML/JS tools, and creative worlds."
 }
 
 def auto_detect_agent(user_text: str) -> str:
-    if st.session_state.think_harder:
-        return "Gemini Deep Think"
-    if st.session_state.active_agent_mode != "Auto Smart Router":
+    if st.session_state.active_agent_mode != "Auto DeepThink Router":
         return st.session_state.active_agent_mode
     t = user_text.lower()
-    if any(w in t for w in ["video", "reel", "short", "veo", "clip", "animation"]):
+    if any(w in t for w in ["video", "reel", "short", "veo", "clip", "wheeling"]):
         return "Veo 3.1 / Veo 3"
     if any(w in t for w in ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "logo", "wallpaper"]):
         return "Nano Banana 3 / Pro"
@@ -470,174 +460,82 @@ def auto_detect_agent(user_text: str) -> str:
         return "Genie"
     if any(w in t for w in ["research", "deep", "report", "detail mein", "analysis", "compare"]):
         return "Gemini Deep Research"
-    if any(w in t for w in ["think", "logic", "solve", "strategy", "plan"]):
+    if st.session_state.think_harder:
         return "Gemini Deep Think"
     return "GPT-5.6 Sol"
 
 # ==========================================
-# REAL VIDEO GENERATOR & SERVER-SIDE BASE64 FALLBACK (100% RELIABLE)
+# DEEPTHINKER REAL VIDEO DIRECTOR (VEO 3.1 / VEO 3 / VEO 2 ONLY — NO CHEAP SLIDESHOW)
 # ==========================================
 def is_video_request(text: str) -> bool:
     t = text.lower()
     if st.session_state.active_agent_mode == "Veo 3.1 / Veo 3":
         return True
-    vid_words = ["video", "reel", "clip", "veo", "animation", "mp4"]
+    vid_words = ["video", "reel", "clip", "veo", "mp4"]
     act_words = ["banao", "bana", "edit", "create", "generate", "make", "dikhao", "sec", "second"]
     return any(w in t for w in vid_words) and (any(a in t for a in act_words) or len(t.split()) <= 8)
 
-def extract_duration_seconds(text: str) -> int:
-    m = re.search(r'(\d+)\s*(sec|second|s\b)', text.lower())
-    if m:
-        return max(3, min(int(m.group(1)), 60))
-    return 6
-
-def fetch_image_as_data_uri(url: str) -> str:
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=18) as resp:
-            raw = resp.read()
-            b64 = base64.b64encode(raw).decode("utf-8")
-            return f"data:image/jpeg;base64,{b64}"
-    except Exception:
-        return ""
-
-def generate_real_video_or_motion(user_text: str, uploaded_file=None):
-    duration = extract_duration_seconds(user_text)
-    clean_prompt = user_text
-    for m_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
+def craft_authentic_smartphone_director_prompt(user_text: str) -> str:
+    """DeepThinker Agent user ke idea ko 100% authentic smartphone camera footage prompt mein convert karta hai."""
+    for model_name in ["gemini-3.1-pro", "gemini-3.8-flash", "gemini-2.5-flash"]:
         try:
-            r = ai_client.models.generate_content(
-                model=m_name,
-                contents=f"Rewrite this into a single vivid English visual scene prompt (max 18 words, no quotes): {user_text}"
+            res = ai_client.models.generate_content(
+                model=model_name,
+                contents=(
+                    "You are an elite film and mobile-cinematography director. Convert the user's video idea into a hyper-realistic, "
+                    "authentic real-world smartphone video prompt (35-50 words). Make it look 100% like real footage shot on an iPhone 16 Pro Max "
+                    "by a real person on location—natural handheld camera shake, authentic street/ambient lighting, real motion blur, raw unedited realism, "
+                    "zero CGI, zero plastic skin, zero AI look. Output ONLY the English prompt.\n\n"
+                    f"User idea: {user_text}"
+                )
             )
-            if r.text:
-                clean_prompt = r.text.strip().strip('"')
-                break
+            if res.text:
+                return res.text.strip().strip('"')
         except Exception:
             continue
+    return f"Authentic handheld smartphone footage shot on iPhone 16 Pro Max, 60fps, {user_text}, natural real-world lighting, raw realistic motion, unedited camera feel"
 
-    # 1) Try Real Veo 3 / Veo 2 MP4 Generation First
-    for veo_model in ["veo-3.0-generate-preview", "veo-2.0-generate-001"]:
+def generate_native_veo_video(user_text: str, uploaded_file=None):
+    director_prompt = craft_authentic_smartphone_director_prompt(user_text)
+    last_err = ""
+
+    # Prepare image-to-video input if user attached a photo from Gallery/Camera
+    image_input = None
+    if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
         try:
-            op = ai_client.models.generate_videos(
-                model=veo_model,
-                prompt=clean_prompt,
-                config=types.GenerateVideosConfig(aspect_ratio="9:16", number_of_videos=1)
-            )
-            for _ in range(15):
+            image_input = types.Image(image_bytes=uploaded_file.getvalue(), mime_type=uploaded_file.type)
+        except Exception:
+            image_input = None
+
+    for veo_model in ["veo-3.1-generate-preview", "veo-3.0-generate-preview", "veo-2.0-generate-001"]:
+        try:
+            kwargs = {
+                "model": veo_model,
+                "prompt": director_prompt,
+                "config": types.GenerateVideosConfig(aspect_ratio="9:16", number_of_videos=1)
+            }
+            if image_input is not None:
+                kwargs["image"] = image_input
+
+            op = ai_client.models.generate_videos(**kwargs)
+            for _ in range(24):
                 if op.done:
                     break
                 time.sleep(2.5)
                 op = ai_client.operations.get(op)
+
             if op.done and op.response and op.response.generated_videos:
                 vid_obj = op.response.generated_videos[0].video
                 vid_bytes = ai_client.files.download(file=vid_obj)
-                return {"type": "mp4", "bytes": vid_bytes, "duration": duration}
-        except Exception:
+                return {"status": "ok", "bytes": vid_bytes, "model": veo_model, "prompt": director_prompt}
+        except Exception as e:
+            last_err = str(e)
             continue
 
-    # 2) Reliable Server-Fetched HD Frames -> Zero-CORS Playable & Downloadable Video Player
-    frame_data_uris = []
-    if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
-        b64 = base64.b64encode(uploaded_file.getvalue()).decode("utf-8")
-        frame_data_uris.append(f"data:{uploaded_file.type};base64,{b64}")
-
-    angles = ["wide establishing cinematic shot", "medium dynamic tracking shot", "close up dramatic lighting shot"]
-    for idx, angle in enumerate(angles):
-        if len(frame_data_uris) >= 3:
-            break
-        p = urllib.parse.quote(f"{clean_prompt}, {angle}, photorealistic 8k ultra detailed")
-        url = f"https://image.pollinations.ai/prompt/{p}?width=720&height=1280&model=flux&seed={idx+21}&nologo=true"
-        data_uri = fetch_image_as_data_uri(url)
-        if data_uri:
-            frame_data_uris.append(data_uri)
-
-    return {"type": "motion_canvas", "frames": frame_data_uris, "duration": duration, "prompt": clean_prompt}
-
-def render_motion_video_player(video_data):
-    frames_json = json.dumps(video_data.get("frames", []))
-    dur = video_data.get("duration", 6)
-    components.html(f"""
-    <div style="background:#0a0e1a;border-radius:22px;padding:12px;border:1px solid rgba(255,255,255,0.14);text-align:center;font-family:sans-serif;color:#fff;">
-        <canvas id="vidCanvas" width="360" height="540" style="width:100%;max-width:330px;border-radius:16px;background:#000;"></canvas>
-        <div style="margin-top:10px;display:flex;justify-content:center;gap:12px;align-items:center;">
-            <span id="timerLbl" style="font-size:12px;color:#93c5fd;">0.0s / {dur}.0s</span>
-            <a id="dlBtn" style="display:none;background:#2563eb;color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;text-decoration:none;font-weight:600;">Download Video</a>
-        </div>
-    </div>
-    <script>
-        const urls = {frames_json};
-        const totalSec = {dur};
-        const canvas = document.getElementById('vidCanvas');
-        const ctx = canvas.getContext('2d');
-        const timerLbl = document.getElementById('timerLbl');
-        const dlBtn = document.getElementById('dlBtn');
-        const imgs = [];
-        let loaded = 0;
-
-        if (!urls || urls.length === 0) {{
-            ctx.fillStyle = "#111827";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = "#93c5fd";
-            ctx.font = "14px sans-serif";
-            ctx.fillText("Video ready", 135, 270);
-        }} else {{
-            urls.forEach((src) => {{
-                const im = new Image();
-                im.onload = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
-                im.onerror = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
-                im.src = src;
-                imgs.push(im);
-            }});
-        }}
-
-        function startVideo() {{
-            const stream = canvas.captureStream(30);
-            let recorder;
-            let chunks = [];
-            try {{
-                recorder = new MediaRecorder(stream, {{ mimeType: 'video/webm' }});
-                recorder.ondataavailable = e => {{ if (e.data.size > 0) chunks.push(e.data); }};
-                recorder.onstop = () => {{
-                    const blob = new Blob(chunks, {{ type: 'video/webm' }});
-                    dlBtn.href = URL.createObjectURL(blob);
-                    dlBtn.download = 'ab_video_{dur}s.webm';
-                    dlBtn.style.display = 'inline-block';
-                }};
-                recorder.start();
-            }} catch(e) {{}}
-
-            const start = performance.now();
-            function draw(now) {{
-                const elapsed = (now - start) / 1000;
-                const loopTime = elapsed % totalSec;
-                timerLbl.textContent = loopTime.toFixed(1) + "s / " + totalSec + ".0s";
-                const seg = totalSec / imgs.length;
-                const idx = Math.min(imgs.length - 1, Math.floor(loopTime / seg));
-                const prog = (loopTime % seg) / seg;
-                const im = imgs[idx];
-                ctx.fillStyle = "#000";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                if (im && im.complete && im.naturalWidth > 0) {{
-                    const scale = 1.0 + prog * 0.16;
-                    const w = canvas.width * scale;
-                    const h = canvas.height * scale;
-                    const x = (canvas.width - w) / 2 - (prog * 14);
-                    const y = (canvas.height - h) / 2;
-                    ctx.drawImage(im, x, y, w, h);
-                }}
-                if (recorder && recorder.state === "recording" && elapsed >= totalSec) {{
-                    recorder.stop();
-                }}
-                requestAnimationFrame(draw);
-            }}
-            requestAnimationFrame(draw);
-        }}
-    </script>
-    """, height=605)
+    return {"status": "api_locked", "error": last_err, "prompt": director_prompt}
 
 # ==========================================
-# ULTRA-HD IMAGE GENERATION & EDITING
+# NATIVE GOOGLE IMAGEN 3 / GEMINI PHOTO ENGINE (ZERO WATERMARK, REAL DSLR/PHONE LOOK)
 # ==========================================
 def is_image_request(text: str) -> bool:
     t = text.lower()
@@ -647,22 +545,22 @@ def is_image_request(text: str) -> bool:
     action_words = ["banao", "bana", "edit", "create", "generate", "make", "design", "dikhao", "show", "change", "badlo"]
     return any(w in t for w in img_words) and (any(a in t for a in action_words) or len(t.split()) <= 6)
 
-def build_image_prompt_and_url(user_text: str, uploaded_img=None) -> str:
+def generate_native_hd_photo(user_text: str, uploaded_img=None):
     clean_prompt = user_text
-    for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
+    for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
             if uploaded_img is not None and (uploaded_img.type or "").startswith("image/"):
                 res = ai_client.models.generate_content(
                     model=model_name,
                     contents=[
-                        f"Describe this exact image plus apply the user's edit request into one ultra-detailed 8k English image prompt (max 24 words, no quotes). Edit request: {user_text}",
+                        f"Write a photorealistic camera prompt preserving the subject in this photo while applying this edit: {user_text}. Make it look like an unedited 35mm / iPhone Pro photograph with natural textures and lighting. Max 35 words, English only.",
                         types.Part.from_bytes(data=uploaded_img.getvalue(), mime_type=uploaded_img.type)
                     ]
                 )
             else:
                 res = ai_client.models.generate_content(
                     model=model_name,
-                    contents=f"Convert this request into a vivid, photorealistic, ultra-high-detail 8k English image prompt (max 20 words, no quotes): {user_text}"
+                    contents=f"Convert this into a photorealistic 35mm / iPhone 16 Pro raw photograph prompt with natural lighting, real textures, and zero CGI/AI plastic look (max 30 words, English only): {user_text}"
                 )
             if res.text:
                 clean_prompt = res.text.strip().strip('"')
@@ -670,24 +568,40 @@ def build_image_prompt_and_url(user_text: str, uploaded_img=None) -> str:
         except Exception:
             continue
 
-    # Try Native Gemini Image Generation First
-    for img_model in ["gemini-2.0-flash-exp-image-generation", "imagen-3.0-generate-002"]:
+    # 1) Google Imagen 3 Native High-Resolution Photo
+    try:
+        res = ai_client.models.generate_images(
+            model="imagen-3.0-generate-002",
+            prompt=clean_prompt,
+            config=types.GenerateImagesConfig(number_of_images=1, output_mime_type="image/jpeg")
+        )
+        if res.generated_images:
+            img_bytes = res.generated_images[0].image.image_bytes
+            return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8")}
+    except Exception:
+        pass
+
+    # 2) Gemini Native Multimodal Image Output
+    for img_model in ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]:
         try:
+            contents_payload = [clean_prompt]
+            if uploaded_img is not None and (uploaded_img.type or "").startswith("image/"):
+                contents_payload.append(types.Part.from_bytes(data=uploaded_img.getvalue(), mime_type=uploaded_img.type))
             res = ai_client.models.generate_content(
                 model=img_model,
-                contents=clean_prompt,
+                contents=contents_payload,
                 config=types.GenerateContentConfig(response_modalities=["IMAGE"])
             )
             if res.candidates and res.candidates[0].content.parts:
                 for part in res.candidates[0].content.parts:
                     if part.inline_data and part.inline_data.data:
-                        b64 = base64.b64encode(part.inline_data.data).decode("utf-8")
-                        return f"data:{part.inline_data.mime_type or 'image/png'};base64,{b64}"
-        except Exception:
+                        raw = part.inline_data.data
+                        return {"status": "ok", "bytes": raw, "b64": base64.b64encode(raw).decode("utf-8")}
+        except Exception as e:
+            last_err = str(e)
             continue
 
-    # High-Res 1024x1024 Flux HD Engine Fallback
-    return f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt + ', 8k uhd, sharp focus, masterpiece')}?width=1024&height=1024&model=flux&nologo=true"
+    return {"status": "error", "prompt": clean_prompt}
 
 # ==========================================
 # LIVE TOOLS (WEATHER, GOLD PRICE, NEARBY PLACES, NEWS, X)
@@ -756,7 +670,7 @@ def stream_aaybee_brain(chat_history, voice_reply=False):
     if not GEMINI_API_KEY:
         yield "GEMINI_API_KEY missing in Secrets."
         return
-    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_url") and not m.get("video_data")]
+    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_b64")]
     last_msg = chat_history[-1]["content"] if chat_history else ""
     routed_agent = auto_detect_agent(last_msg)
     agent_instruction = AGENT_PROFILES.get(routed_agent, "")
@@ -765,14 +679,14 @@ def stream_aaybee_brain(chat_history, voice_reply=False):
     sys_prompt = f"Tumhara naam Aaybee (AB) hai. Active Agent: {routed_agent}. {agent_instruction} {lang_rule} {voice_rule} Tone: {st.session_state.custom_persona}. Strict Rule: Kabhi emoji use mat karo."
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
 
-    fast_models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
+    fast_models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
     if st.session_state.think_harder or routed_agent in ["Gemini Deep Think", "GPT-5.5", "GPT-5.6 Terra"]:
-        fast_models = ["gemini-3.8-flash", "gemini-2.5-pro", "gemini-3.5-flash-lite"]
+        fast_models = ["gemini-3.8-flash", "gemini-3.1-pro", "gemini-2.5-pro", "gemini-3.5-flash-lite"]
 
     last_error = ""
     for model_name in fast_models:
         try:
-            cfg = types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.55)
+            cfg = types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.5)
             if active_tools:
                 cfg.tools = active_tools
             stream = ai_client.models.generate_content_stream(model=model_name, contents=contents, config=cfg)
@@ -792,7 +706,7 @@ def analyze_uploaded_asset(file_obj, user_prompt: str) -> str:
     mime = file_obj.type or "application/octet-stream"
     for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
-            if mime.startswith("image/") or mime == "application/pdf":
+            if mime.startswith("image/") or mime == "application/pdf" or mime.startswith("video/"):
                 res = ai_client.models.generate_content(
                     model=model_name,
                     contents=[user_prompt or "Analyze this file cleanly without emojis.", types.Part.from_bytes(data=data, mime_type=mime)]
@@ -810,7 +724,7 @@ def analyze_uploaded_asset(file_obj, user_prompt: str) -> str:
     return "File analyze nahi ho saki. Dobara koshish karein."
 
 # ==========================================
-# MULTILINGUAL VOICE ENGINE (CONNECTED TO LIVE TOOLS)
+# MULTILINGUAL VOICE ENGINE
 # ==========================================
 VOICE_PROFILES = {
     "Auto Multilingual (Urdu / Hindi / English)": {"pitch": "1.00", "rate": "0.98", "gender": "any", "lang": "auto"},
@@ -908,8 +822,7 @@ with c_new:
         st.session_state.chats[new_name] = []
         st.session_state.chat_meta[new_name] = {"pinned": False, "archived": False, "locked": False, "project": None}
         st.session_state.active_chat = new_name
-        st.session_state.active_agent_mode = "Auto Smart Router"
-        st.session_state.think_harder = False
+        st.session_state.active_agent_mode = "Auto DeepThink Router"
         st.session_state.active_view = "chat"
         st.session_state.menu_open = False
         st.session_state.voice_agent_screen = False
@@ -917,7 +830,7 @@ with c_new:
         st.rerun()
 
 # ==========================================
-# CHATGPT SLIDE-OVER DRAWER (PERSISTENT HISTORY)
+# CHATGPT SLIDE-OVER DRAWER
 # ==========================================
 if st.session_state.menu_open:
     st.markdown('<div class="cgpt-drawer">', unsafe_allow_html=True)
@@ -939,9 +852,9 @@ if st.session_state.menu_open:
 
     st.markdown('<div class="cgpt-sec-label">Pinned</div>', unsafe_allow_html=True)
     if st.button("Live Market Pulse", key="pin_market", use_container_width=True):
-        switch_to_chat("Market Pulse", "Auto Smart Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
+        switch_to_chat("Market Pulse", "Auto DeepThink Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
     if st.button("Post to X", key="pin_x", use_container_width=True):
-        switch_to_chat("X Publisher", "Auto Smart Router", "user", "Abhi ki live market aur breaking news dekh kar ek sharp insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
+        switch_to_chat("X Publisher", "Auto DeepThink Router", "user", "Abhi ki live market aur breaking news dekh kar ek sharp insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
 
     for cname, meta in list(st.session_state.chat_meta.items()):
         if meta.get("pinned") and not meta.get("archived") and cname in st.session_state.chats:
@@ -1039,7 +952,7 @@ if st.session_state.menu_open:
             st.session_state.chats[new_name] = []
             st.session_state.chat_meta[new_name] = {"pinned": False, "archived": False, "locked": False, "project": None}
             st.session_state.active_chat = new_name
-            st.session_state.active_agent_mode = "Auto Smart Router"
+            st.session_state.active_agent_mode = "Auto DeepThink Router"
             st.session_state.active_view = "chat"
             st.session_state.menu_open = False
             save_persistent_data()
@@ -1053,13 +966,17 @@ if st.session_state.menu_open:
 # VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE
 # ==========================================
 elif st.session_state.active_view == "images":
-    st.markdown("### Nano Banana 3 / Pro")
-    img_prompt = st.text_input("Describe the image or sticker to create...")
+    st.markdown("### Nano Banana 3 / Imagen 3 Pro")
+    img_prompt = st.text_input("Describe the photo to shoot...")
     if st.button("Generate") and img_prompt:
-        with st.spinner("Generating HD visual..."):
-            url = build_image_prompt_and_url(img_prompt)
-            st.image(url, use_container_width=True)
-            st.session_state.library_notes.append(f"Image: {img_prompt}")
+        with st.spinner("Shooting photo..."):
+            res = generate_native_hd_photo(img_prompt)
+            if res["status"] == "ok":
+                st.image(res["bytes"], use_container_width=True)
+                st.download_button("Download Photo", data=res["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
+            else:
+                st.warning("Native image quota unavailable on current API key. Director Prompt:")
+                st.code(res["prompt"])
     if st.button("Back"):
         st.session_state.active_view = "chat"
         st.rerun()
@@ -1091,7 +1008,7 @@ elif st.session_state.active_view == "projects":
     if st.button("Operations & Excel Lab", use_container_width=True):
         switch_to_chat("Operations & Excel Lab", "GPT-5.5", "assistant", "Excel / Sheets ya KPI requirement batayein.")
     if st.button("Brand & Content Studio", use_container_width=True):
-        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Veo 3", "assistant", "Brand copy, video script, ya campaign brief share karein.")
+        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Veo 3", "assistant", "Brand copy, video idea, ya campaign brief share karein.")
 
 elif st.session_state.active_view == "explore":
     st.markdown("### Explore Agents")
@@ -1100,7 +1017,7 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
 
 # ==========================================
-# LIVE MULTILINGUAL VOICE AGENT SCREEN (CONNECTED TO LIVE WEATHER/GOLD/MAPS/VIDEO)
+# LIVE MULTILINGUAL VOICE AGENT SCREEN
 # ==========================================
 elif st.session_state.voice_agent_screen:
     st.markdown('<div class="sky-orb-wrap"><div class="sky-orb"></div></div>', unsafe_allow_html=True)
@@ -1125,21 +1042,27 @@ elif st.session_state.voice_agent_screen:
                 render_user_bubble(spoken_text)
                 with st.chat_message("assistant"):
                     if is_video_request(spoken_text):
-                        with st.spinner("Creating video..."):
-                            vdata = generate_real_video_or_motion(spoken_text)
-                            if vdata["type"] == "mp4":
-                                st.video(vdata["bytes"])
+                        with st.spinner("Veo 3.1 generating native video..."):
+                            vres = generate_native_veo_video(spoken_text)
+                            if vres["status"] == "ok":
+                                st.video(vres["bytes"])
+                                reply_spoken = "Aapki real video tayyar hai."
                             else:
-                                render_motion_video_player(vdata)
-                        reply_spoken = "Aapki video tayyar hai."
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "video_data": vdata})
+                                reply_spoken = "Google Veo video generation ke liye API key par billing enable honi zaroori hai. Director prompt screen par de diya hai."
+                                st.warning(reply_spoken)
+                                st.code(vres["prompt"])
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken})
                         speak_text_in_browser(reply_spoken)
                     elif is_image_request(spoken_text):
-                        with st.spinner("Creating image..."):
-                            img_url = build_image_prompt_and_url(spoken_text)
-                            st.image(img_url, use_container_width=True)
-                        reply_spoken = "Aapki image tayyar hai."
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "image_url": img_url})
+                        with st.spinner("Imagen 3 shooting photo..."):
+                            ires = generate_native_hd_photo(spoken_text)
+                            if ires["status"] == "ok":
+                                st.image(ires["bytes"], use_container_width=True)
+                                reply_spoken = "Aapki photo tayyar hai."
+                                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "image_b64": ires["b64"]})
+                            else:
+                                reply_spoken = "Image generation quota unavailable hai."
+                                st.warning(reply_spoken)
                         speak_text_in_browser(reply_spoken)
                     else:
                         full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat], voice_reply=True))
@@ -1148,7 +1071,7 @@ elif st.session_state.voice_agent_screen:
                 save_persistent_data()
 
 # ==========================================
-# MAIN CHAT VIEW + REAL VIDEO / HD IMAGE GENERATION
+# MAIN CHAT VIEW + NATIVE VEO 3.1 VIDEO & IMAGEN 3 PHOTO
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -1158,14 +1081,10 @@ else:
             render_user_bubble(message["content"])
         else:
             with st.chat_message("assistant"):
-                if message.get("video_data"):
-                    vdata = message["video_data"]
-                    if vdata["type"] == "mp4":
-                        st.video(vdata["bytes"])
-                    else:
-                        render_motion_video_player(vdata)
-                elif message.get("image_url"):
-                    st.image(message["image_url"], use_container_width=True)
+                if message.get("video_bytes"):
+                    st.video(message["video_bytes"])
+                elif message.get("image_b64"):
+                    st.image(base64.b64decode(message["image_b64"]), use_container_width=True)
                 else:
                     st.markdown(message["content"])
 
@@ -1173,22 +1092,32 @@ else:
         last_user_text = messages[-1]["content"]
         with st.chat_message("assistant"):
             if is_video_request(last_user_text):
-                with st.spinner("Creating video..."):
-                    vdata = generate_real_video_or_motion(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("DeepThinker + Veo 3.1 generating real video..."):
+                    vres = generate_native_veo_video(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
-                    if vdata["type"] == "mp4":
-                        st.video(vdata["bytes"])
+                    if vres["status"] == "ok":
+                        st.video(vres["bytes"])
+                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_veo_video.mp4", mime="video/mp4")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Veo Video: {last_user_text}", "video_bytes": vres["bytes"]})
                     else:
-                        render_motion_video_player(vdata)
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {last_user_text}", "video_data": vdata})
+                        msg_txt = "Google Veo 3.1 native video generation ke liye aapki Gemini API key par paid/Veo access active hona zaroori hai (free tier par Veo blocked hota hai). Aapke idea ka authentic iPhone-footage director prompt neeche tayyar hai:"
+                        st.warning(msg_txt)
+                        st.code(vres["prompt"])
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{vres['prompt']}`"})
                 save_persistent_data()
             elif is_image_request(last_user_text):
-                with st.spinner("Creating HD image..."):
-                    img_url = build_image_prompt_and_url(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("Imagen 3 shooting realistic photo..."):
+                    ires = generate_native_hd_photo(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
-                    st.image(img_url, use_container_width=True)
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Image: {last_user_text}", "image_url": img_url})
-                st.session_state.library_notes.append(f"Image: {last_user_text}")
+                    if ires["status"] == "ok":
+                        st.image(ires["bytes"], use_container_width=True)
+                        st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo: {last_user_text}", "image_b64": ires["b64"]})
+                    else:
+                        msg_txt = "Imagen 3 photo generation ke liye API key par image generation quota enable karein. Authentic camera prompt:"
+                        st.warning(msg_txt)
+                        st.code(ires["prompt"])
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{ires['prompt']}`"})
                 save_persistent_data()
             else:
                 full_reply = st.write_stream(stream_aaybee_brain(messages))
@@ -1200,29 +1129,22 @@ else:
     if not messages:
         with starter_slot.container():
             st.markdown('<div class="starter-spacer"></div><div class="starter-rows">', unsafe_allow_html=True)
-            if st.button("Create an image or sticker", key="st_img", use_container_width=True):
+            if st.button("Create a realistic photo", key="st_img", use_container_width=True):
                 st.session_state.active_view = "images"
                 st.rerun()
             if st.button("Write or edit", key="st_write", use_container_width=True):
                 switch_to_chat(st.session_state.active_chat, seed_role="assistant", seed_text="Text ya topic bhejein — main likh dunga ya polish kar dunga.")
             st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.session_state.think_harder:
-        st.markdown('<div class="active-chip">Think Harder Active</div>', unsafe_allow_html=True)
-
-    # '+' Pop-Up Card
+    # '+' Pop-Up Card (Direct Mobile Camera + Phone Gallery + Files)
     if st.session_state.plus_menu_open:
         st.markdown('<div class="popup-card">', unsafe_allow_html=True)
         if st.button("Camera", key="pm_cam", use_container_width=True):
             st.session_state.plus_tool_active = "camera"
             st.session_state.plus_menu_open = False
             st.rerun()
-        if st.button("Photos", key="pm_photos", use_container_width=True):
+        if st.button("Gallery / Photos", key="pm_photos", use_container_width=True):
             st.session_state.plus_tool_active = "photos"
-            st.session_state.plus_menu_open = False
-            st.rerun()
-        if st.button("Create Image / Video", key="pm_media", use_container_width=True):
-            st.session_state.plus_tool_active = "media"
             st.session_state.plus_menu_open = False
             st.rerun()
         if st.button("Files", key="pm_files", use_container_width=True):
@@ -1233,57 +1155,47 @@ else:
             st.session_state.plus_tool_active = "plugins"
             st.session_state.plus_menu_open = False
             st.rerun()
-        th_lbl = "Think harder (On)" if st.session_state.think_harder else "Think harder"
+        th_lbl = "DeepThinker (On)" if st.session_state.think_harder else "DeepThinker"
         if st.button(th_lbl, key="pm_think", use_container_width=True):
             st.session_state.think_harder = not st.session_state.think_harder
             st.session_state.plus_menu_open = False
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
+    # Direct Native Mobile Camera Trigger
     if st.session_state.plus_tool_active == "camera":
-        cam_img = st.camera_input("Take a photo")
+        cam_img = st.camera_input("Mobile Camera")
         if cam_img is not None:
             st.session_state.uploaded_context = cam_img
             st.session_state.plus_tool_active = None
-            st.success("Photo attached.")
+            st.success("Camera photo attached.")
 
+    # Direct Phone Gallery Trigger
     elif st.session_state.plus_tool_active == "photos":
-        up_img = st.file_uploader("Upload photo to edit or animate", type=["png", "jpg", "jpeg", "webp"])
+        up_img = st.file_uploader("Select from Phone Gallery", type=["png", "jpg", "jpeg", "webp", "heic"])
         if up_img is not None:
             st.session_state.uploaded_context = up_img
             st.session_state.plus_tool_active = None
-            st.success("Photo attached.")
+            st.success("Gallery photo attached.")
 
+    # Direct Phone Files Trigger
     elif st.session_state.plus_tool_active == "files":
-        up_file = st.file_uploader("Upload file", type=["pdf", "csv", "txt", "xlsx", "json", "mp4"])
+        up_file = st.file_uploader("Select File", type=["pdf", "csv", "txt", "xlsx", "json", "mp4", "mov"])
         if up_file is not None:
             st.session_state.uploaded_context = up_file
             st.session_state.plus_tool_active = None
             st.success(f"Attached: {up_file.name}")
-
-    elif st.session_state.plus_tool_active == "media":
-        m1, m2 = st.columns(2)
-        with m1:
-            if st.button("Nano Banana 3 Image", use_container_width=True):
-                st.session_state.active_agent_mode = "Nano Banana 3 / Pro"
-                st.session_state.plus_tool_active = None
-                st.rerun()
-        with m2:
-            if st.button("Veo 3 Video Maker", use_container_width=True):
-                st.session_state.active_agent_mode = "Veo 3.1 / Veo 3"
-                st.session_state.plus_tool_active = None
-                st.rerun()
 
     elif st.session_state.plus_tool_active == "plugins":
         p1, p2 = st.columns(2)
         with p1:
             if st.button("Live Market Pulse", use_container_width=True):
                 st.session_state.plus_tool_active = None
-                switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price aur 1H setup check karo.")
+                switch_to_chat(st.session_state.active_chat, "Auto DeepThink Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price aur 1H setup check karo.")
         with p2:
             if st.button("Breaking News", use_container_width=True):
                 st.session_state.plus_tool_active = None
-                switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Abhi ki latest financial aur world breaking news batao.")
+                switch_to_chat(st.session_state.active_chat, "Auto DeepThink Router", "user", "Abhi ki latest financial aur world breaking news batao.")
 
     # ====================================================================
     # ISOLATED FIXED BOTTOM PILL BAR
@@ -1325,22 +1237,32 @@ else:
 
         with st.chat_message("assistant"):
             if is_video_request(clean_msg):
-                with st.spinner("Creating video..."):
-                    vdata = generate_real_video_or_motion(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("DeepThinker + Veo 3.1 generating real video..."):
+                    vres = generate_native_veo_video(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
-                    if vdata["type"] == "mp4":
-                        st.video(vdata["bytes"])
+                    if vres["status"] == "ok":
+                        st.video(vres["bytes"])
+                        st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_veo_video.mp4", mime="video/mp4")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Veo Video: {clean_msg}", "video_bytes": vres["bytes"]})
                     else:
-                        render_motion_video_player(vdata)
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {clean_msg}", "video_data": vdata})
+                        msg_txt = "Google Veo 3.1 native video generation ke liye aapki Gemini API key par paid/Veo access active hona zaroori hai (free tier par Veo blocked hota hai). Aapke idea ka authentic iPhone-footage director prompt neeche tayyar hai:"
+                        st.warning(msg_txt)
+                        st.code(vres["prompt"])
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{vres['prompt']}`"})
                 save_persistent_data()
             elif is_image_request(clean_msg):
-                with st.spinner("Creating HD image..."):
-                    img_url = build_image_prompt_and_url(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("Imagen 3 shooting realistic photo..."):
+                    ires = generate_native_hd_photo(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
-                    st.image(img_url, use_container_width=True)
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Image: {clean_msg}", "image_url": img_url})
-                st.session_state.library_notes.append(f"Image: {clean_msg}")
+                    if ires["status"] == "ok":
+                        st.image(ires["bytes"], use_container_width=True)
+                        st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo: {clean_msg}", "image_b64": ires["b64"]})
+                    else:
+                        msg_txt = "Imagen 3 photo generation ke liye API key par image generation quota enable karein. Authentic camera prompt:"
+                        st.warning(msg_txt)
+                        st.code(ires["prompt"])
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{ires['prompt']}`"})
                 save_persistent_data()
             elif st.session_state.uploaded_context is not None:
                 with st.spinner("Analyzing attachment..."):
