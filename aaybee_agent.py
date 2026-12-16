@@ -7,7 +7,6 @@ import json
 import time
 import os
 import base64
-import re
 
 st.set_page_config(page_title="AB", layout="wide", initial_sidebar_state="collapsed")
 
@@ -79,6 +78,8 @@ if "uploaded_context" not in st.session_state:
     st.session_state.uploaded_context = None
 if "runtime_openai_key" not in st.session_state:
     st.session_state.runtime_openai_key = st.secrets.get("OPENAI_API_KEY", "").strip()
+if "runtime_hf_token" not in st.session_state:
+    st.session_state.runtime_hf_token = st.secrets.get("HF_TOKEN", "").strip()
 
 for cname in list(st.session_state.chats.keys()):
     if cname not in st.session_state.chat_meta:
@@ -411,7 +412,7 @@ def get_ai_client(key):
 ai_client = get_ai_client(GEMINI_API_KEY)
 
 # ==========================================
-# ALL SPECIALIZED AGENTS (GEMINI + OPENAI / CHATGPT SUITE)
+# ALL SPECIALIZED AGENTS
 # ==========================================
 AGENT_PROFILES = {
     "Auto DeepThink Router": "Think deeply first to understand user intent, realism, and nuances. Deliver sharp, authentic, high-caliber results.",
@@ -430,8 +431,8 @@ AGENT_PROFILES = {
     "Gemini Nano": "Gemini Nano (on-device ultra-fast mode): reply in 1 to 2 crisp, instant sentences.",
     "Gemini Deep Research": "Gemini Deep Research agent: deliver comprehensive, multi-angle, structured research reports and use live web search when needed.",
     "Gemini Deep Think": "Gemini Deep Think mode: break down complex problems step-by-step with rigorous logic before giving the final answer.",
-    "Nano Banana 3 / Imagen 3 / GPT Image": "Photorealistic camera-grade image engine: generate real unedited camera photos.",
-    "Veo 3.1 / Sora 2 (Video)": "Native real-world video engine: generate authentic smartphone/cinema MP4 videos.",
+    "Nano Banana 3 / Imagen 3 / FLUX": "Photorealistic camera-grade image engine: generate real unedited camera photos.",
+    "Veo 3.1 / Sora 2 / Wan 2.1 (Video)": "Native real-world video engine: generate authentic smartphone/cinema MP4 videos.",
     "Lyria 3.5 / Lyria 4 (Music)": "Lyria 3.5 / Lyria 4 music composer: create complete song lyrics, tempo/BPM, instrumentation, and audio generation prompts.",
     "Genie": "Genie interactive world and app architect: build playable mini-games, interactive HTML/JS tools, and creative worlds."
 }
@@ -441,9 +442,9 @@ def auto_detect_agent(user_text: str) -> str:
         return st.session_state.active_agent_mode
     t = user_text.lower()
     if any(w in t for w in ["video", "reel", "short", "veo", "sora", "clip", "wheeling"]):
-        return "Veo 3.1 / Sora 2 (Video)"
+        return "Veo 3.1 / Sora 2 / Wan 2.1 (Video)"
     if any(w in t for w in ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "logo", "wallpaper"]):
-        return "Nano Banana 3 / Imagen 3 / GPT Image"
+        return "Nano Banana 3 / Imagen 3 / FLUX"
     if any(w in t for w in ["song", "music", "gaana", "lyrics", "beat", "melody", "lyria"]):
         return "Lyria 3.5 / Lyria 4 (Music)"
     if any(w in t for w in ["game", "genie", "interactive", "html", "portal", "app banao"]):
@@ -455,7 +456,7 @@ def auto_detect_agent(user_text: str) -> str:
     return "GPT-5.6 Sol"
 
 # ==========================================
-# UNIFIED DUAL-ENGINE VIDEO GENERATOR (GOOGLE VEO 3.1 + OPENAI SORA 2)
+# MULTI-ENGINE VIDEO GENERATOR (VEO 3.1 + SORA 2 + FREE WAN 2.1 CLOUD)
 # ==========================================
 def is_video_request(text: str) -> bool:
     t = text.lower()
@@ -472,7 +473,7 @@ def craft_authentic_smartphone_director_prompt(user_text: str) -> str:
                 model=model_name,
                 contents=(
                     "You are an elite mobile-cinematography director. Convert the user's video idea into a hyper-realistic, "
-                    "authentic real-world smartphone video prompt (35-48 words). Make it look 100% like real footage shot on an iPhone 16 Pro Max "
+                    "authentic real-world smartphone video prompt (30-45 words). Make it look 100% like real footage shot on an iPhone 16 Pro Max "
                     "by a real person on location—natural handheld motion, authentic street/ambient lighting, real physics, raw unedited realism, "
                     "zero CGI, zero plastic skin, zero AI look. Output ONLY the English prompt.\n\n"
                     f"User idea: {user_text}"
@@ -484,11 +485,25 @@ def craft_authentic_smartphone_director_prompt(user_text: str) -> str:
             continue
     return f"Authentic handheld smartphone footage shot on iPhone 16 Pro Max, 60fps, {user_text}, natural real-world lighting, raw realistic motion"
 
-def generate_dual_engine_video(user_text: str, uploaded_file=None):
-    director_prompt = craft_authentic_smartphone_director_prompt(user_text)
-    errors = []
+def hf_inference_video(prompt: str, hf_token: str):
+    """Hugging Face Free Inference API (Wan 2.1 / Mochi / LTX-Video) se real MP4 video banata hai."""
+    headers = {"Authorization": f"Bearer {hf_token}", "Content-Type": "application/json"}
+    payload = json.dumps({"inputs": prompt}).encode("utf-8")
+    for model_id in ["Wan-AI/Wan2.1-T2V-14B", "Lightricks/LTX-Video", "genmo/mochi-1-preview"]:
+        try:
+            req = urllib.request.Request(f"https://router.huggingface.co/hf-inference/models/{model_id}", data=payload, headers=headers)
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                video_bytes = resp.read()
+                if video_bytes and len(video_bytes) > 5000:
+                    return video_bytes, model_id.split("/")[-1]
+        except Exception:
+            continue
+    return None, None
 
-    # 1) Try Google Veo 3.1 / Veo 3 / Veo 2
+def generate_all_engine_video(user_text: str, uploaded_file=None):
+    director_prompt = craft_authentic_smartphone_director_prompt(user_text)
+
+    # 1) Google Veo 3.1 / Veo 3 / Veo 2
     image_input = None
     if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
         try:
@@ -505,22 +520,20 @@ def generate_dual_engine_video(user_text: str, uploaded_file=None):
             }
             if image_input is not None:
                 kwargs["image"] = image_input
-
             op = ai_client.models.generate_videos(**kwargs)
             for _ in range(24):
                 if op.done:
                     break
                 time.sleep(2.5)
                 op = ai_client.operations.get(op)
-
             if op.done and op.response and op.response.generated_videos:
                 vid_obj = op.response.generated_videos[0].video
                 vid_bytes = ai_client.files.download(file=vid_obj)
-                return {"status": "ok", "bytes": vid_bytes, "engine": veo_model, "prompt": director_prompt}
-        except Exception as e:
-            errors.append(f"{veo_model}: {str(e)}")
+                return {"status": "ok", "bytes": vid_bytes, "engine": veo_model}
+        except Exception:
+            continue
 
-    # 2) Try OpenAI Sora 2 (if OPENAI_API_KEY is configured)
+    # 2) OpenAI Sora 2 (if OPENAI_API_KEY present)
     oai_key = st.session_state.runtime_openai_key
     if oai_key:
         try:
@@ -531,18 +544,24 @@ def generate_dual_engine_video(user_text: str, uploaded_file=None):
                 status_obj = oai.videos.retrieve(job.id)
                 if status_obj.status == "completed":
                     content = oai.videos.download_content(job.id)
-                    return {"status": "ok", "bytes": content.read(), "engine": "OpenAI Sora 2", "prompt": director_prompt}
+                    return {"status": "ok", "bytes": content.read(), "engine": "OpenAI Sora 2"}
                 if status_obj.status == "failed":
-                    errors.append(f"Sora 2 failed: {getattr(status_obj, 'error', 'unknown')}")
                     break
                 time.sleep(3)
-        except Exception as e:
-            errors.append(f"Sora 2: {str(e)}")
+        except Exception:
+            pass
 
-    return {"status": "needs_billing", "errors": " | ".join(errors), "prompt": director_prompt}
+    # 3) Free Hugging Face Cloud Video (Wan 2.1 / LTX-Video — Zero Billing Required)
+    hf_tok = st.session_state.runtime_hf_token
+    if hf_tok:
+        v_bytes, eng_name = hf_inference_video(director_prompt, hf_tok)
+        if v_bytes:
+            return {"status": "ok", "bytes": v_bytes, "engine": eng_name}
+
+    return {"status": "no_video_token"}
 
 # ==========================================
-# UNIFIED DUAL-ENGINE PHOTO GENERATOR (IMAGEN 3 + GEMINI + OPENAI GPT IMAGE 1)
+# MULTI-ENGINE PHOTO GENERATOR (IMAGEN 3 + GEMINI + GPT IMAGE 1 + FREE FLUX.1-DEV)
 # ==========================================
 def is_image_request(text: str) -> bool:
     t = text.lower()
@@ -552,7 +571,22 @@ def is_image_request(text: str) -> bool:
     action_words = ["banao", "bana", "edit", "create", "generate", "make", "design", "dikhao", "show", "change", "badlo"]
     return any(w in t for w in img_words) and (any(a in t for a in action_words) or len(t.split()) <= 6)
 
-def generate_dual_engine_photo(user_text: str, uploaded_img=None):
+def hf_inference_image(prompt: str, hf_token: str):
+    """Hugging Face Free Inference API (FLUX.1-dev / Stable Diffusion 3.5) se real DSLR-grade photo banata hai."""
+    headers = {"Authorization": f"Bearer {hf_token}", "Content-Type": "application/json"}
+    payload = json.dumps({"inputs": prompt}).encode("utf-8")
+    for model_id in ["black-forest-labs/FLUX.1-dev", "black-forest-labs/FLUX.1-schnell", "stabilityai/stable-diffusion-3.5-large"]:
+        try:
+            req = urllib.request.Request(f"https://router.huggingface.co/hf-inference/models/{model_id}", data=payload, headers=headers)
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                img_bytes = resp.read()
+                if img_bytes and len(img_bytes) > 3000:
+                    return img_bytes, model_id.split("/")[-1]
+        except Exception:
+            continue
+    return None, None
+
+def generate_all_engine_photo(user_text: str, uploaded_img=None):
     clean_prompt = user_text
     for model_name in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
@@ -607,7 +641,7 @@ def generate_dual_engine_photo(user_text: str, uploaded_img=None):
         except Exception:
             continue
 
-    # 3) OpenAI GPT Image 1 / DALL-E 3 (if OPENAI_API_KEY is configured)
+    # 3) OpenAI GPT Image 1
     oai_key = st.session_state.runtime_openai_key
     if oai_key:
         try:
@@ -620,7 +654,14 @@ def generate_dual_engine_photo(user_text: str, uploaded_img=None):
         except Exception:
             pass
 
-    return {"status": "needs_billing", "prompt": clean_prompt}
+    # 4) Free Hugging Face FLUX.1-dev (Zero Billing Required)
+    hf_tok = st.session_state.runtime_hf_token
+    if hf_tok:
+        img_bytes, eng_name = hf_inference_image(clean_prompt, hf_tok)
+        if img_bytes:
+            return {"status": "ok", "bytes": img_bytes, "b64": base64.b64encode(img_bytes).decode("utf-8"), "engine": eng_name}
+
+    return {"status": "no_image_token"}
 
 # ==========================================
 # LIVE TOOLS (WEATHER, GOLD PRICE, NEARBY PLACES, NEWS, X)
@@ -693,7 +734,7 @@ def stream_aaybee_brain(chat_history, voice_reply=False):
     last_msg = chat_history[-1]["content"] if chat_history else ""
     routed_agent = auto_detect_agent(last_msg)
     agent_instruction = AGENT_PROFILES.get(routed_agent, "")
-    lang_rule = "User jis zuban mein baat kare (Urdu, Hindi, English, Arabic, ya Roman Urdu) bilkul usi zuban aur natural lehje mein jawab do. User ka default location context Riyadh, Saudi Arabia hai jab tak woh koi aur shehar na bataye."
+    lang_rule = "User jis zuban mein baat kare (Urdu, Hindi, English, Arabic, ya Roman Urdu) bilkul usi zuban aur natural lehje mein jawab do. User ka default location context Alawali, Riyadh, Saudi Arabia hai jab tak woh koi aur shehar na bataye."
     voice_rule = "Live voice conversation active: 2 se 3 natural, crisp spoken sentences mein jawab do." if voice_reply else ""
     sys_prompt = f"Tumhara naam Aaybee (AB) hai. Active Agent: {routed_agent}. {agent_instruction} {lang_rule} {voice_rule} Tone: {st.session_state.custom_persona}. Strict Rule: Kabhi emoji use mat karo."
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
@@ -858,7 +899,7 @@ if st.session_state.menu_open:
 
     st.markdown('<div class="cgpt-menu-list">', unsafe_allow_html=True)
     for label, view_name in [
-        ("Images (Imagen 3 / GPT Image)", "images"),
+        ("Images (Imagen 3 / FLUX)", "images"),
         ("Library", "library"),
         ("Customize & API Keys", "customize"),
         ("Projects", "projects"),
@@ -985,17 +1026,16 @@ if st.session_state.menu_open:
 # VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE
 # ==========================================
 elif st.session_state.active_view == "images":
-    st.markdown("### Imagen 3 / Nano Banana Pro / GPT Image 1")
+    st.markdown("### Photo Studio")
     img_prompt = st.text_input("Describe the photo to shoot...")
     if st.button("Generate") and img_prompt:
         with st.spinner("Shooting photo..."):
-            res = generate_dual_engine_photo(img_prompt)
+            res = generate_all_engine_photo(img_prompt)
             if res["status"] == "ok":
                 st.image(res["bytes"], use_container_width=True)
                 st.download_button("Download Photo", data=res["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
             else:
-                st.warning("Native image generation ke liye Google AI Studio billing ya OpenAI API Key link karein. Director Prompt:")
-                st.code(res["prompt"])
+                st.info("Free photo/video engine activate karne ke liye Customize mein free Hugging Face Token (hf_...) paste karein.")
     if st.button("Back"):
         st.session_state.active_view = "chat"
         st.rerun()
@@ -1011,12 +1051,14 @@ elif st.session_state.active_view == "library":
         st.rerun()
 
 elif st.session_state.active_view == "customize":
-    st.markdown("### Customize & Engines")
+    st.markdown("### Customize & Video/Image Engines")
     st.session_state.theme_mode = "dark" if st.selectbox("Appearance", ["Dark Mode", "Light Mode"], index=0 if is_dark else 1) == "Dark Mode" else "light"
     st.session_state.voice_choice = st.selectbox("Voice Agent Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice))
-    oai_input = st.text_input("OpenAI API Key (Optional — Enables Sora 2 Video & GPT Image 1)", value=st.session_state.runtime_openai_key, type="password")
+    hf_input = st.text_input("Free Hugging Face Token (hf_... — Enables Free Wan 2.1 Video & FLUX.1-dev Photos)", value=st.session_state.runtime_hf_token, type="password")
+    oai_input = st.text_input("OpenAI API Key (Optional — Enables Sora 2 & GPT Image 1)", value=st.session_state.runtime_openai_key, type="password")
     new_persona = st.text_area("Response Instructions", value=st.session_state.custom_persona, height=110)
     if st.button("Save"):
+        st.session_state.runtime_hf_token = hf_input.strip()
         st.session_state.runtime_openai_key = oai_input.strip()
         st.session_state.custom_persona = new_persona
         st.session_state.active_view = "chat"
@@ -1029,7 +1071,7 @@ elif st.session_state.active_view == "projects":
     if st.button("Operations & Excel Lab", use_container_width=True):
         switch_to_chat("Operations & Excel Lab", "GPT-5.5", "assistant", "Excel / Sheets ya KPI requirement batayein.")
     if st.button("Brand & Content Studio", use_container_width=True):
-        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Sora 2 (Video)", "assistant", "Brand copy, video idea, ya campaign brief share karein.")
+        switch_to_chat("Brand & Content Studio", "Veo 3.1 / Sora 2 / Wan 2.1 (Video)", "assistant", "Brand copy, video idea, ya campaign brief share karein.")
 
 elif st.session_state.active_view == "explore":
     st.markdown("### Explore Agents")
@@ -1063,27 +1105,26 @@ elif st.session_state.voice_agent_screen:
                 render_user_bubble(spoken_text)
                 with st.chat_message("assistant"):
                     if is_video_request(spoken_text):
-                        with st.spinner("Veo 3.1 / Sora 2 generating video..."):
-                            vres = generate_dual_engine_video(spoken_text)
+                        with st.spinner("Creating real video..."):
+                            vres = generate_all_engine_video(spoken_text)
                             if vres["status"] == "ok":
                                 st.video(vres["bytes"])
-                                reply_spoken = "Aapki real video tayyar hai."
+                                reply_spoken = "Aapki video tayyar hai."
                             else:
-                                reply_spoken = "Veo ya Sora video ke liye API billing enable honi zaroori hai. Director prompt screen par de diya hai."
-                                st.warning(reply_spoken)
-                                st.code(vres["prompt"])
+                                reply_spoken = "Video engine ke liye Customize mein free Hugging Face token add karein."
+                                st.info(reply_spoken)
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken})
                         speak_text_in_browser(reply_spoken)
                     elif is_image_request(spoken_text):
                         with st.spinner("Shooting photo..."):
-                            ires = generate_dual_engine_photo(spoken_text)
+                            ires = generate_all_engine_photo(spoken_text)
                             if ires["status"] == "ok":
                                 st.image(ires["bytes"], use_container_width=True)
                                 reply_spoken = "Aapki photo tayyar hai."
                                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "image_b64": ires["b64"]})
                             else:
-                                reply_spoken = "Image generation quota unavailable hai."
-                                st.warning(reply_spoken)
+                                reply_spoken = "Photo engine ke liye Customize mein free Hugging Face token add karein."
+                                st.info(reply_spoken)
                         speak_text_in_browser(reply_spoken)
                     else:
                         full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat], voice_reply=True))
@@ -1092,7 +1133,7 @@ elif st.session_state.voice_agent_screen:
                 save_persistent_data()
 
 # ==========================================
-# MAIN CHAT VIEW + DUAL-ENGINE VIDEO & PHOTO
+# MAIN CHAT VIEW + REAL VIDEO & PHOTO OUTPUT
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -1113,32 +1154,30 @@ else:
         last_user_text = messages[-1]["content"]
         with st.chat_message("assistant"):
             if is_video_request(last_user_text):
-                with st.spinner("DeepThinker + Veo 3.1 / Sora 2 generating real video..."):
-                    vres = generate_dual_engine_video(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("Creating real video..."):
+                    vres = generate_all_engine_video(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if vres["status"] == "ok":
                         st.video(vres["bytes"])
                         st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_video.mp4", mime="video/mp4")
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Video ({vres['engine']}): {last_user_text}", "video_bytes": vres["bytes"]})
                     else:
-                        msg_txt = "Real MP4 video generation ke liye Google AI Studio par billing link karein (Veo 3.1) ya Customize mein OpenAI API Key daalein (Sora 2). Aapke idea ka authentic iPhone-footage prompt:"
-                        st.warning(msg_txt)
-                        st.code(vres["prompt"])
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{vres['prompt']}`"})
+                        msg_txt = "Real video generation ke liye menu (=) -> Customize mein apna free Hugging Face token (hf_...) paste karein (huggingface.co/settings/tokens se 10 second mein free banta hai) ya Google AI Studio billing link karein."
+                        st.info(msg_txt)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": msg_txt})
                 save_persistent_data()
             elif is_image_request(last_user_text):
-                with st.spinner("Imagen 3 / GPT Image shooting realistic photo..."):
-                    ires = generate_dual_engine_photo(last_user_text, st.session_state.uploaded_context)
+                with st.spinner("Shooting realistic photo..."):
+                    ires = generate_all_engine_photo(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if ires["status"] == "ok":
                         st.image(ires["bytes"], use_container_width=True)
                         st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo ({ires['engine']}): {last_user_text}", "image_b64": ires["b64"]})
                     else:
-                        msg_txt = "Native image generation ke liye Google AI Studio billing ya OpenAI API Key link karein. Authentic camera prompt:"
-                        st.warning(msg_txt)
-                        st.code(ires["prompt"])
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{ires['prompt']}`"})
+                        msg_txt = "Real DSLR-grade photo generation ke liye menu (=) -> Customize mein apna free Hugging Face token (hf_...) paste karein."
+                        st.info(msg_txt)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": msg_txt})
                 save_persistent_data()
             else:
                 full_reply = st.write_stream(stream_aaybee_brain(messages))
@@ -1255,32 +1294,30 @@ else:
 
         with st.chat_message("assistant"):
             if is_video_request(clean_msg):
-                with st.spinner("DeepThinker + Veo 3.1 / Sora 2 generating real video..."):
-                    vres = generate_dual_engine_video(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("Creating real video..."):
+                    vres = generate_all_engine_video(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if vres["status"] == "ok":
                         st.video(vres["bytes"])
                         st.download_button("Download MP4 Video", data=vres["bytes"], file_name="ab_video.mp4", mime="video/mp4")
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated Video ({vres['engine']}): {clean_msg}", "video_bytes": vres["bytes"]})
                     else:
-                        msg_txt = "Real MP4 video generation ke liye Google AI Studio par billing link karein (Veo 3.1) ya Customize mein OpenAI API Key daalein (Sora 2). Aapke idea ka authentic iPhone-footage prompt:"
-                        st.warning(msg_txt)
-                        st.code(vres["prompt"])
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{vres['prompt']}`"})
+                        msg_txt = "Real video generation ke liye menu (=) -> Customize mein apna free Hugging Face token (hf_...) paste karein (huggingface.co/settings/tokens se 10 second mein free banta hai) ya Google AI Studio billing link karein."
+                        st.info(msg_txt)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": msg_txt})
                 save_persistent_data()
             elif is_image_request(clean_msg):
-                with st.spinner("Imagen 3 / GPT Image shooting realistic photo..."):
-                    ires = generate_dual_engine_photo(clean_msg, st.session_state.uploaded_context)
+                with st.spinner("Shooting realistic photo..."):
+                    ires = generate_all_engine_photo(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     if ires["status"] == "ok":
                         st.image(ires["bytes"], use_container_width=True)
                         st.download_button("Download Photo", data=ires["bytes"], file_name="ab_photo.jpg", mime="image/jpeg")
                         st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Photo ({ires['engine']}): {clean_msg}", "image_b64": ires["b64"]})
                     else:
-                        msg_txt = "Native image generation ke liye Google AI Studio billing ya OpenAI API Key link karein. Authentic camera prompt:"
-                        st.warning(msg_txt)
-                        st.code(ires["prompt"])
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"{msg_txt}\n\n`{ires['prompt']}`"})
+                        msg_txt = "Real DSLR-grade photo generation ke liye menu (=) -> Customize mein apna free Hugging Face token (hf_...) paste karein."
+                        st.info(msg_txt)
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": msg_txt})
                 save_persistent_data()
             elif st.session_state.uploaded_context is not None:
                 with st.spinner("Analyzing attachment..."):
