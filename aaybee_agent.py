@@ -14,182 +14,225 @@ st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
 
-    :root {
-        color-scheme: dark !important;
-    }
-
+    :root { color-scheme: dark !important; }
     html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif !important;
         -webkit-font-smoothing: antialiased;
         color: #f8fafc !important;
     }
 
-    /* Deep Obsidian Frosted Glass Background */
+    /* Deep Obsidian Frosted Glass Canvas */
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        background: radial-gradient(ellipse at 18% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
-                    radial-gradient(ellipse at 85% 20%, rgba(99, 102, 241, 0.14) 0%, transparent 45%),
-                    radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.12) 0%, transparent 50%),
-                    #050810 !important;
+        background: radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+                    radial-gradient(ellipse at 85% 25%, rgba(99, 102, 241, 0.12) 0%, transparent 45%),
+                    #060913 !important;
         color: #f8fafc !important;
     }
 
-    /* Hide Default Streamlit Toolbar/Footer but Keep Header Transparent */
     #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
-        visibility: hidden !important;
-        display: none !important;
+        visibility: hidden !important; display: none !important;
     }
-    header[data-testid="stHeader"] {
-        background: transparent !important;
-        height: 0px !important;
-    }
+    header[data-testid="stHeader"] { background: transparent !important; height: 0px !important; }
 
     .block-container {
-        padding-top: 1.1rem !important;
-        max-width: 820px !important;
+        padding-top: 0.9rem !important;
+        padding-bottom: 5.5rem !important;
+        max-width: 780px !important;
+        min-height: 92vh !important;
+        display: flex !important;
+        flex-direction: column !important;
     }
 
-    /* Force ALL Buttons (Main + Sidebar) to Dark Frosted Glass with Bright Text */
-    .stButton > button,
-    button[kind="secondary"],
-    button[kind="primary"] {
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
+    /* ============================================================
+       FORCE TOP HEADER ROW TO STAY HORIZONTAL ON MOBILE (NO STACK)
+       ============================================================ */
+    div[data-testid="stHorizontalBlock"]:first-of-type {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        width: 100% !important;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+    }
+
+    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        min-width: unset !important;
+    }
+
+    /* Circular Glass Icon Buttons (Matching ChatGPT Top '=' and Top-Right Icon) */
+    div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
+        width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        background: rgba(255, 255, 255, 0.08) !important;
         backdrop-filter: blur(22px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.16) !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
         color: #f8fafc !important;
-        border-radius: 16px !important;
-        padding: 10px 16px !important;
-        font-size: 14px !important;
+        font-size: 18px !important;
         font-weight: 500 !important;
-        transition: all 0.2s ease !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
 
-    .stButton > button p,
-    .stButton > button span,
-    .stButton > button div {
-        color: #f8fafc !important;
-    }
-
-    .stButton > button:hover {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.14)) !important;
-        border-color: rgba(125, 211, 252, 0.48) !important;
-        color: #ffffff !important;
-    }
-
-    /* Force ALL Text Inputs & Textareas to Dark Frosted Glass */
-    .stTextInput > div > div,
-    .stTextArea > div > div {
-        background: rgba(15, 23, 42, 0.78) !important;
-        backdrop-filter: blur(20px) !important;
-        border: 1px solid rgba(56, 189, 248, 0.32) !important;
-        border-radius: 16px !important;
-        color: #f8fafc !important;
-    }
-
-    .stTextInput input,
-    .stTextArea textarea {
-        background: transparent !important;
-        color: #f8fafc !important;
-        -webkit-text-fill-color: #f8fafc !important;
-        caret-color: #38bdf8 !important;
-    }
-
-    .stTextInput input::placeholder,
-    .stTextArea textarea::placeholder {
-        color: #94a3b8 !important;
-        -webkit-text-fill-color: #94a3b8 !important;
-    }
-
-    /* Frosted Glass Chat Messages */
-    [data-testid="stChatMessage"] {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.025) 100%) !important;
-        backdrop-filter: blur(26px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-        border-radius: 22px !important;
-        padding: 15px 19px !important;
-        margin-bottom: 14px !important;
-    }
-
-    [data-testid="stChatMessage"] p,
-    [data-testid="stChatMessage"] li,
-    [data-testid="stChatMessage"] span {
-        font-size: 15px !important;
-        line-height: 1.66 !important;
-        color: #f1f5f9 !important;
-    }
-
-    /* ChatGPT-Style Slide-Over Glass Drawer Panel */
-    .glass-drawer {
-        background: linear-gradient(180deg, rgba(12, 18, 34, 0.92) 0%, rgba(7, 10, 20, 0.97) 100%);
-        backdrop-filter: blur(32px) saturate(190%);
-        -webkit-backdrop-filter: blur(32px) saturate(190%);
+    /* Slide-Over ChatGPT-Style Left Drawer */
+    .drawer-overlay {
+        position: relative;
+        background: linear-gradient(180deg, rgba(11, 16, 30, 0.95) 0%, rgba(6, 9, 18, 0.98) 100%);
+        backdrop-filter: blur(34px) saturate(190%);
+        -webkit-backdrop-filter: blur(34px) saturate(190%);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.20);
-        border-radius: 24px;
-        padding: 18px 16px;
-        margin-bottom: 18px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        border-radius: 26px;
+        padding: 18px 14px;
+        margin-bottom: 16px;
+        max-width: 340px;
     }
 
-    .drawer-title {
-        font-size: 20px;
+    .drawer-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 6px 12px 6px;
+    }
+
+    .drawer-brand {
+        font-size: 21px;
         font-weight: 700;
         color: #ffffff !important;
-        margin-bottom: 12px;
-        padding-left: 4px;
+        letter-spacing: 0.3px;
     }
 
     .drawer-section {
         font-size: 11px;
         font-weight: 600;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: #7dd3fc !important;
-        margin: 16px 0 8px 4px;
+        letter-spacing: 0.8px;
+        color: #94a3b8 !important;
+        margin: 16px 0 6px 10px;
     }
 
-    /* Neon-Glow Pill Chat Input (No Red Border) */
-    [data-testid="stBottom"], [data-testid="stBottom"] > div {
+    /* Borderless Clean Drawer List Items (Exact ChatGPT Sidebar Style) */
+    .drawer-list .stButton > button {
         background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #e2e8f0 !important;
+        border-radius: 14px !important;
+        padding: 9px 12px !important;
+        font-size: 14.5px !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
     }
 
+    .drawer-list .stButton > button:hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+    }
+
+    /* Blue Pill "+ Chat" Button at Bottom of Drawer */
+    .drawer-blue-btn .stButton > button {
+        background: linear-gradient(135deg, #2563eb, #3b82f6) !important;
+        border: none !important;
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45) !important;
+        color: #ffffff !important;
+        border-radius: 999px !important;
+        padding: 10px 20px !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        margin-top: 12px !important;
+    }
+
+    /* Bottom-Anchored Borderless Starter Rows (Matching Screenshot 1) */
+    .starter-spacer {
+        flex: 1 1 auto;
+        min-height: 46vh;
+    }
+
+    .starter-rows .stButton > button {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #cbd5e1 !important;
+        padding: 10px 6px !important;
+        font-size: 14.5px !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+    }
+
+    .starter-rows .stButton > button:hover {
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+    }
+
+    /* General Buttons & Dark Inputs */
+    .stButton > button {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        color: #f8fafc !important;
+        border-radius: 16px !important;
+    }
+    .stButton > button p, .stButton > button span { color: inherit !important; }
+
+    .stTextInput > div > div, .stTextArea > div > div {
+        background: rgba(255, 255, 255, 0.07) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 999px !important;
+        color: #f8fafc !important;
+    }
+    .stTextArea > div > div { border-radius: 18px !important; }
+    .stTextInput input, .stTextArea textarea {
+        background: transparent !important;
+        color: #f8fafc !important;
+        -webkit-text-fill-color: #f8fafc !important;
+    }
+
+    /* Frosted Glass Chat Messages */
+    [data-testid="stChatMessage"] {
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+        backdrop-filter: blur(26px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.11) !important;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+        border-radius: 22px !important;
+        padding: 14px 18px !important;
+        margin-bottom: 12px !important;
+    }
+    [data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li {
+        font-size: 15px !important; line-height: 1.65 !important; color: #f1f5f9 !important;
+    }
+
+    /* Floating Pill Chat Input with Subtle Neon Cyan Glow (No Red Border) */
+    [data-testid="stBottom"], [data-testid="stBottom"] > div { background: transparent !important; }
     [data-testid="stChatInput"] {
-        background: linear-gradient(135deg, rgba(18, 26, 46, 0.85) 0%, rgba(10, 15, 28, 0.92) 100%) !important;
+        background: rgba(18, 25, 42, 0.88) !important;
         backdrop-filter: blur(28px) saturate(190%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.38) !important;
-        border-radius: 30px !important;
-        box-shadow: 0 0 22px rgba(56, 189, 248, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-        padding: 4px 8px !important;
+        border: 1px solid rgba(56, 189, 248, 0.34) !important;
+        border-radius: 999px !important;
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.18), 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+        padding: 3px 8px !important;
     }
-
     [data-testid="stChatInput"]:focus-within,
     [data-testid="stChatInput"] > div:focus-within,
     [data-testid="stChatInput"] textarea:focus {
-        border-color: rgba(96, 165, 250, 0.90) !important;
+        border-color: rgba(96, 165, 250, 0.88) !important;
         outline: none !important;
-        box-shadow: 0 0 28px rgba(56, 189, 248, 0.42), 0 0 48px rgba(99, 102, 241, 0.22) !important;
+        box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
     }
-
-    [data-testid="stChatInput"] > div {
-        border: none !important;
-        box-shadow: none !important;
-        background: transparent !important;
-    }
-
+    [data-testid="stChatInput"] > div { border: none !important; box-shadow: none !important; background: transparent !important; }
     [data-testid="stChatInput"] textarea {
-        color: #f8fafc !important;
-        -webkit-text-fill-color: #f8fafc !important;
-        font-size: 15px !important;
-        caret-color: #38bdf8 !important;
+        color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important; font-size: 15px !important;
     }
-
-    [data-testid="stChatInput"] textarea::placeholder {
-        color: #94a3b8 !important;
-        -webkit-text-fill-color: #94a3b8 !important;
-    }
-
+    [data-testid="stChatInput"] textarea::placeholder { color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important; }
     [data-testid="stChatInputSubmitButton"] {
         background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
         border: none !important;
@@ -199,13 +242,12 @@ st.markdown("""
     }
 
     .voice-box {
-        background: linear-gradient(145deg, rgba(37, 99, 235, 0.18), rgba(56, 189, 248, 0.08));
+        background: linear-gradient(145deg, rgba(37, 99, 235, 0.18), rgba(56, 189, 248, 0.06));
         backdrop-filter: blur(24px);
-        border: 1px solid rgba(96, 165, 250, 0.38);
+        border: 1px solid rgba(96, 165, 250, 0.35);
         border-radius: 22px;
         padding: 14px 18px;
         margin-bottom: 14px;
-        color: #f8fafc !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -343,74 +385,53 @@ def switch_to_chat(title, seed_role=None, seed_text=None):
     st.rerun()
 
 # ==========================================
-# TOP BAR (LEFT MENU '=' + RIGHT VOICE & NEW)
+# TOP HEADER: CIRCULAR '=' LEFT + CIRCULAR VOICE/NEW RIGHT
 # ==========================================
-t1, t2, t3, t4 = st.columns([1.4, 4.4, 1.5, 1.5])
-with t1:
-    menu_label = "Close" if st.session_state.menu_open else "="
-    if st.button(menu_label, key="toggle_drawer", use_container_width=True):
+col_left, col_right = st.columns([1, 1])
+with col_left:
+    if st.button("×" if st.session_state.menu_open else "=", key="btn_menu"):
         st.session_state.menu_open = not st.session_state.menu_open
         st.rerun()
-with t3:
-    if st.button("Voice", key="top_voice", use_container_width=True):
+with col_right:
+    if st.button("◎", key="btn_voice_toggle"):
         st.session_state.active_view = "chat"
         st.session_state.menu_open = False
         st.session_state.voice_mode = not st.session_state.voice_mode
         st.rerun()
-with t4:
-    if st.button("New", key="top_new", use_container_width=True):
-        new_name = f"Session {len(st.session_state.chats) + 1}"
-        st.session_state.chats[new_name] = []
-        st.session_state.active_chat = new_name
+
+# ==========================================
+# SLIDE-OVER CHATGPT-STYLE DRAWER (WHEN '=' TAPPED)
+# ==========================================
+if st.session_state.menu_open:
+    st.markdown('<div class="drawer-overlay">', unsafe_allow_html=True)
+    st.markdown('<div class="drawer-header-row"><div class="drawer-brand">AB</div></div>', unsafe_allow_html=True)
+    search_q = st.text_input("Search", placeholder="Search...", label_visibility="collapsed")
+
+    st.markdown('<div class="drawer-list">', unsafe_allow_html=True)
+    nav_items = [
+        ("Images", "images"),
+        ("Library", "library"),
+        ("Customize", "customize"),
+        ("Projects", "projects"),
+        ("Explore", "explore")
+    ]
+    for label, view_name in nav_items:
+        if st.button(label, key=f"nav_{view_name}", use_container_width=True):
+            st.session_state.active_view = view_name
+            st.session_state.menu_open = False
+            st.rerun()
+
+    if st.button("Voice Agent", key="nav_voice_agent", use_container_width=True):
         st.session_state.active_view = "chat"
+        st.session_state.voice_mode = True
         st.session_state.menu_open = False
         st.rerun()
 
-# ==========================================
-# CHATGPT-STYLE GLASS MENU DRAWER (OPENS ON '=' TAP)
-# ==========================================
-if st.session_state.menu_open:
-    st.markdown('<div class="glass-drawer">', unsafe_allow_html=True)
-    st.markdown('<div class="drawer-title">AB</div>', unsafe_allow_html=True)
-    search_q = st.text_input("Search", placeholder="Search chats or agents...", label_visibility="collapsed")
-
-    m1, m2 = st.columns(2)
-    with m1:
-        if st.button("Images", key="nav_images", use_container_width=True):
-            st.session_state.active_view = "images"
-            st.session_state.menu_open = False
-            st.rerun()
-        if st.button("Customize", key="nav_custom", use_container_width=True):
-            st.session_state.active_view = "customize"
-            st.session_state.menu_open = False
-            st.rerun()
-        if st.button("Voice Agent", key="nav_voice", use_container_width=True):
-            st.session_state.active_view = "chat"
-            st.session_state.voice_mode = True
-            st.session_state.menu_open = False
-            st.rerun()
-    with m2:
-        if st.button("Library", key="nav_library", use_container_width=True):
-            st.session_state.active_view = "library"
-            st.session_state.menu_open = False
-            st.rerun()
-        if st.button("Projects", key="nav_projects", use_container_width=True):
-            st.session_state.active_view = "projects"
-            st.session_state.menu_open = False
-            st.rerun()
-        if st.button("Explore Agents", key="nav_explore", use_container_width=True):
-            st.session_state.active_view = "explore"
-            st.session_state.menu_open = False
-            st.rerun()
-
     st.markdown('<div class="drawer-section">Pinned</div>', unsafe_allow_html=True)
-    p1, p2 = st.columns(2)
-    with p1:
-        if st.button("Live Market Pulse", key="pin_market", use_container_width=True):
-            switch_to_chat("Market Pulse", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
-    with p2:
-        if st.button("Post to X", key="pin_x", use_container_width=True):
-            switch_to_chat("X Publisher", "user", "Abhi ki live market aur breaking news dekh kar ek sharp insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
+    if st.button("Live Market Pulse", key="pin_market", use_container_width=True):
+        switch_to_chat("Market Pulse", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
+    if st.button("Post to X", key="pin_x", use_container_width=True):
+        switch_to_chat("X Publisher", "user", "Abhi ki live market aur breaking news dekh kar ek sharp insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
 
     st.markdown('<div class="drawer-section">Chats</div>', unsafe_allow_html=True)
     for chat_name in list(st.session_state.chats.keys()):
@@ -420,63 +441,61 @@ if st.session_state.menu_open:
                 st.session_state.active_chat = chat_name
                 st.session_state.menu_open = False
                 st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.button("+ New Chat", key="drawer_new_chat", use_container_width=True):
+    st.markdown('<div class="drawer-blue-btn">', unsafe_allow_html=True)
+    if st.button("+ Chat", key="drawer_new_chat", use_container_width=True):
         new_name = f"Session {len(st.session_state.chats) + 1}"
         st.session_state.chats[new_name] = []
         st.session_state.active_chat = new_name
         st.session_state.active_view = "chat"
         st.session_state.menu_open = False
         st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown('</div></div>', unsafe_allow_html=True)
 
 # ==========================================
 # VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE / CHAT
 # ==========================================
-if st.session_state.active_view == "images":
-    st.markdown("### Image Studio")
-    img_prompt = st.text_input("Describe the visual or sticker to generate...")
-    if st.button("Generate Visual") and img_prompt:
+elif st.session_state.active_view == "images":
+    st.markdown("### Images")
+    img_prompt = st.text_input("Describe the image or sticker to create...")
+    if st.button("Generate") and img_prompt:
         url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(img_prompt)}?width=1024&height=1024&nologo=true"
         st.image(url, use_container_width=True)
         st.session_state.library_notes.append(f"Image: {img_prompt} -> {url}")
-    if st.button("Back to Chat"):
+    if st.button("Back"):
         st.session_state.active_view = "chat"
         st.rerun()
 
 elif st.session_state.active_view == "library":
-    st.markdown("### Saved Library")
+    st.markdown("### Library")
     if not st.session_state.library_notes:
-        st.caption("Koi saved item nahi hai.")
+        st.caption("No saved items yet.")
     for item in reversed(st.session_state.library_notes):
         st.info(item)
-    if st.button("Back to Chat"):
+    if st.button("Back"):
         st.session_state.active_view = "chat"
         st.rerun()
 
 elif st.session_state.active_view == "customize":
-    st.markdown("### Customize AB")
-    new_persona = st.text_area("AB Response Style & Instructions", value=st.session_state.custom_persona, height=130)
-    if st.button("Save Preferences"):
+    st.markdown("### Customize")
+    new_persona = st.text_area("How should AB respond?", value=st.session_state.custom_persona, height=130)
+    if st.button("Save"):
         st.session_state.custom_persona = new_persona
         st.session_state.active_view = "chat"
         st.rerun()
 
 elif st.session_state.active_view == "projects":
     st.markdown("### Projects")
-    p1, p2, p3 = st.columns(3)
-    with p1:
-        if st.button("Trading & Forex Desk", use_container_width=True):
-            switch_to_chat("Trading & Forex Desk", "assistant", "Trading Desk active. Pair ya timeframe batayein.")
-    with p2:
-        if st.button("Operations & Excel Lab", use_container_width=True):
-            switch_to_chat("Operations & Excel Lab", "assistant", "Excel / Sheets ya KPI requirement batayein.")
-    with p3:
-        if st.button("Brand & Content Studio", use_container_width=True):
-            switch_to_chat("Brand & Content Studio", "assistant", "Brand copy, script, ya campaign brief share karein.")
+    if st.button("Trading & Forex Desk", use_container_width=True):
+        switch_to_chat("Trading & Forex Desk", "assistant", "Trading Desk active. Pair ya timeframe batayein.")
+    if st.button("Operations & Excel Lab", use_container_width=True):
+        switch_to_chat("Operations & Excel Lab", "assistant", "Excel / Sheets ya KPI requirement batayein.")
+    if st.button("Brand & Content Studio", use_container_width=True):
+        switch_to_chat("Brand & Content Studio", "assistant", "Brand copy, script, ya campaign brief share karein.")
 
 elif st.session_state.active_view == "explore":
-    st.markdown("### Explore AB Agents")
+    st.markdown("### Explore")
     agents = [
         ("Market & Gold Analyst", "Gold (GC=F) aur major pairs ka live intraday structure check karo."),
         ("Breaking News Radar", "Abhi ki global aur financial breaking news ke top highlights batao."),
@@ -487,15 +506,13 @@ elif st.session_state.active_view == "explore":
         ("Short-Form Video Scripter", "Ek engaging 60-second voiceover script likho."),
         ("Deep Web Researcher", "Latest web sources se kisi topic par verified research summary do.")
     ]
-    cols = st.columns(2)
     for idx, (title, prompt) in enumerate(agents):
-        with cols[idx % 2]:
-            if st.button(title, key=f"exp_{idx}", use_container_width=True):
-                switch_to_chat(title, "user", prompt)
+        if st.button(title, key=f"exp_{idx}", use_container_width=True):
+            switch_to_chat(title, "user", prompt)
 
 else:
     if st.session_state.voice_mode:
-        st.markdown('<div class="voice-box"><strong>AB Live Voice Agent</strong> — Mic par tap karke bolein; AB voice aur text dono mein jawab dega.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="voice-box"><strong>AB Voice Agent</strong> — Mic par tap karke bolein; AB sun kar voice aur text mein jawab dega.</div>', unsafe_allow_html=True)
         audio_val = st.audio_input("Speak to AB", label_visibility="collapsed")
         if audio_val is not None:
             audio_bytes = audio_val.getvalue()
@@ -521,13 +538,15 @@ else:
             speak_text_in_browser(full_reply)
 
     if not messages:
-        if st.button("Create an image or sticker", use_container_width=True):
+        st.markdown('<div class="starter-spacer"></div><div class="starter-rows">', unsafe_allow_html=True)
+        if st.button("Create an image or sticker", key="st_img", use_container_width=True):
             st.session_state.active_view = "images"
             st.rerun()
-        if st.button("Write or edit", use_container_width=True):
+        if st.button("Write or edit", key="st_write", use_container_width=True):
             switch_to_chat(st.session_state.active_chat, "assistant", "Text ya topic bhejein — main likh dunga ya polish kar dunga.")
+        st.markdown('</div>', unsafe_allow_html=True)
 
-    if user_input := st.chat_input("Ask AB..."):
+    if user_input := st.chat_input("Ask AB"):
         if st.session_state.active_chat == "New Session" and not messages:
             short_title = user_input[:26].strip() or "Session 1"
             st.session_state.chats[short_title] = st.session_state.chats.pop("New Session")
