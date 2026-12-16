@@ -64,9 +64,7 @@ st.markdown("""
         font-size: 17px !important;
     }
 
-    /* ============================================================
-       EXACT CHATGPT SLIDE-OVER DRAWER (MATCHING REFERENCE IMAGE)
-       ============================================================ */
+    /* ChatGPT Slide-Over Drawer */
     .cgpt-drawer {
         background: linear-gradient(180deg, rgba(13, 18, 32, 0.97) 0%, rgba(7, 10, 20, 0.99) 100%);
         backdrop-filter: blur(36px) saturate(190%);
@@ -114,7 +112,6 @@ st.markdown("""
         background: rgba(255, 255, 255, 0.08) !important;
     }
 
-    /* Drawer Bottom Bar: Blue '+ Chat' Pill + AR Avatar */
     .cgpt-drawer-footer {
         display: flex;
         align-items: center;
@@ -147,7 +144,7 @@ st.markdown("""
         font-weight: 600 !important;
     }
 
-    /* Hide Cartoon Avatars & Clean ChatGPT Message Layout */
+    /* Clean ChatGPT Message Layout */
     [data-testid="stChatMessageAvatarUser"],
     [data-testid="stChatMessageAvatarAssistant"],
     [data-testid="stChatMessage"] > div:first-child:has(svg) {
@@ -185,7 +182,6 @@ st.markdown("""
         line-height: 1.55;
     }
 
-    /* General Buttons & Dark Inputs */
     .stButton > button {
         background: rgba(255, 255, 255, 0.08) !important;
         border: 1px solid rgba(255, 255, 255, 0.14) !important;
@@ -246,9 +242,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# CACHED FAST CLIENT (ZERO RE-INIT OVERHEAD)
-# ==========================================
 GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "").strip()
 X_API_KEY = st.secrets.get("X_API_KEY", "").strip()
 X_API_SECRET = st.secrets.get("X_API_SECRET", "").strip()
@@ -261,9 +254,6 @@ def get_ai_client(key):
 
 ai_client = get_ai_client(GEMINI_API_KEY)
 
-# ==========================================
-# SESSION STATE
-# ==========================================
 if "chats" not in st.session_state:
     st.session_state.chats = {"Greeting": []}
 if "active_chat" not in st.session_state:
@@ -288,7 +278,7 @@ if "active_view" not in st.session_state:
 messages = st.session_state.chats[st.session_state.active_chat]
 
 # ==========================================
-# LAZY-LOADED TOOLS (ONLY RUN WHEN NEEDED)
+# LAZY-LOADED TOOLS
 # ==========================================
 def search_the_world(query: str) -> str:
     """Latest news aur real-time web info search karta hai."""
@@ -341,14 +331,35 @@ def publish_on_x(post_text: str) -> str:
         return f"X post failed: {str(e)}"
 
 # ==========================================
-# FAST MODEL ROUTING (ZERO LISTING DELAY)
+# UPDATED ACTIVE GEMINI 3.x & 2.5 MODELS
 # ==========================================
 MODEL_MAP = {
-    "Auto (Fastest)": ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
-    "Gemini 3.8 Flash": ["gemini-3.8-flash", "gemini-2.5-flash"],
-    "Gemini 2.5 Pro (Deep)": ["gemini-2.5-pro", "gemini-3.8-flash"],
-    "Gemini 2.5 Flash Lite": ["gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    "Auto (Fastest)": ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"],
+    "Gemini 3.8 Flash": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"],
+    "Gemini 3.5 Flash Lite": ["gemini-3.5-flash-lite", "gemini-2.5-flash"],
+    "Gemini 2.5 Pro (Deep)": ["gemini-2.5-pro", "gemini-3.8-flash"]
 }
+
+def is_image_request(text: str) -> bool:
+    t = text.lower()
+    img_words = ["image", "imahe", "pic", "picture", "photo", "tasveer", "sticker", "draw", "sketch", "wallpaper", "logo"]
+    action_words = ["banao", "bana", "create", "generate", "make", "design", "dikhao", "show"]
+    return any(w in t for w in img_words) and (any(a in t for a in action_words) or len(t.split()) <= 6)
+
+def build_image_prompt_and_url(user_text: str) -> str:
+    clean_prompt = user_text
+    for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
+        try:
+            res = ai_client.models.generate_content(
+                model=model_name,
+                contents=f"Convert this user request into a short, vivid, photorealistic English image generation prompt (max 18 words, no quotes, no explanation): {user_text}"
+            )
+            if res.text:
+                clean_prompt = res.text.strip().strip('"')
+                break
+        except Exception:
+            continue
+    return f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt)}?width=768&height=768&model=flux&nologo=true"
 
 def needs_live_tools(text: str) -> bool:
     keywords = ["gold", "xau", "eurusd", "gbpusd", "btc", "bitcoin", "forex", "market", "price", "setup", "news", "headline", "post", "tweet", "x par", "search", "latest", "today", "aaj ki"]
@@ -362,12 +373,12 @@ def stream_aaybee_brain(chat_history):
     if not GEMINI_API_KEY:
         yield "GEMINI_API_KEY missing in Secrets."
         return
-    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:]]
+    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_url")]
     last_msg = chat_history[-1]["content"] if chat_history else ""
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
 
     last_error = ""
-    for model_name in MODEL_MAP.get(st.session_state.selected_model, ["gemini-3.8-flash", "gemini-2.5-flash"]):
+    for model_name in MODEL_MAP.get(st.session_state.selected_model, ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]):
         try:
             cfg = types.GenerateContentConfig(system_instruction=build_system_instruction(), temperature=0.55)
             if active_tools:
@@ -396,7 +407,7 @@ VOICE_PROFILES = {
 }
 
 def transcribe_voice(audio_bytes):
-    for model_name in ["gemini-3.8-flash", "gemini-2.5-flash"]:
+    for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
         try:
             res = ai_client.models.generate_content(model=model_name, contents=["Transcribe this audio accurately in the exact language spoken. Return only spoken text.", types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav")])
             if res.text:
@@ -446,7 +457,7 @@ def render_user_bubble(text):
     st.markdown(f'<div class="user-pill-row"><div class="user-pill-bubble">{safe}</div></div>', unsafe_allow_html=True)
 
 # ==========================================
-# TOP HEADER: CIRCULAR '=' LEFT + CIRCULAR VOICE RIGHT
+# TOP HEADER
 # ==========================================
 col_left, col_right = st.columns([1, 1])
 with col_left:
@@ -461,7 +472,7 @@ with col_right:
         st.rerun()
 
 # ==========================================
-# EXACT CHATGPT SLIDE-OVER DRAWER
+# SLIDE-OVER DRAWER
 # ==========================================
 if st.session_state.menu_open:
     st.markdown('<div class="cgpt-drawer">', unsafe_allow_html=True)
@@ -498,7 +509,6 @@ if st.session_state.menu_open:
                 st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
 
-    # Bottom Row: Blue "+ Chat" Pill + AR Avatar
     st.markdown('<div class="cgpt-drawer-footer">', unsafe_allow_html=True)
     f1, f2 = st.columns([2.2, 1])
     with f1:
@@ -516,14 +526,14 @@ if st.session_state.menu_open:
     st.markdown('</div></div>', unsafe_allow_html=True)
 
 # ==========================================
-# VIEWS: IMAGES (FAST FLUX) / LIBRARY / CUSTOMIZE / PROJECTS / REMOTE / EXPLORE
+# VIEWS: IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / REMOTE / EXPLORE
 # ==========================================
 elif st.session_state.active_view == "images":
     st.markdown("### Images")
     img_prompt = st.text_input("Describe the image or sticker to create...")
     if st.button("Generate") and img_prompt:
         with st.spinner("Generating..."):
-            url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(img_prompt)}?width=768&height=768&model=flux&nologo=true"
+            url = build_image_prompt_and_url(img_prompt)
             st.image(url, use_container_width=True)
             st.session_state.library_notes.append(f"Image: {img_prompt} -> {url}")
     if st.button("Back"):
@@ -583,7 +593,7 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, "user", prompt)
 
 # ==========================================
-# MAIN CHAT + CUSTOM VOICE AGENT
+# MAIN CHAT + DIRECT IMAGE + VOICE AGENT
 # ==========================================
 else:
     if st.session_state.voice_mode:
@@ -611,16 +621,27 @@ else:
             render_user_bubble(message["content"])
         else:
             with st.chat_message("assistant"):
-                st.markdown(message["content"])
+                if message.get("image_url"):
+                    st.image(message["image_url"], use_container_width=True)
+                else:
+                    st.markdown(message["content"])
 
     if messages and messages[-1]["role"] == "user":
+        last_user_text = messages[-1]["content"]
         with st.chat_message("assistant"):
-            full_reply = st.write_stream(stream_aaybee_brain(messages))
-        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
-        st.session_state.library_notes.append(full_reply[:220])
-        if st.session_state.speak_last:
-            st.session_state.speak_last = False
-            speak_text_in_browser(full_reply)
+            if is_image_request(last_user_text):
+                with st.spinner("Creating visual..."):
+                    img_url = build_image_prompt_and_url(last_user_text)
+                    st.image(img_url, use_container_width=True)
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {last_user_text}", "image_url": img_url})
+                st.session_state.library_notes.append(f"Image: {last_user_text} -> {img_url}")
+            else:
+                full_reply = st.write_stream(stream_aaybee_brain(messages))
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
+                st.session_state.library_notes.append(full_reply[:220])
+                if st.session_state.speak_last:
+                    st.session_state.speak_last = False
+                    speak_text_in_browser(full_reply)
 
     starter_slot = st.empty()
     if not messages:
@@ -642,6 +663,13 @@ else:
         st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": user_input})
         render_user_bubble(user_input)
         with st.chat_message("assistant"):
-            full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
-        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
-        st.session_state.library_notes.append(full_reply[:220])
+            if is_image_request(user_input):
+                with st.spinner("Creating visual..."):
+                    img_url = build_image_prompt_and_url(user_input)
+                    st.image(img_url, use_container_width=True)
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {user_input}", "image_url": img_url})
+                st.session_state.library_notes.append(f"Image: {user_input} -> {img_url}")
+            else:
+                full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
+                st.session_state.library_notes.append(full_reply[:220])
