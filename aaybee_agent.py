@@ -1,13 +1,15 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import feedparser
 import yfinance as yf
 import tweepy
 from duckduckgo_search import DDGS
 from google import genai
 from google.genai import types
+import urllib.parse
 
 # ==========================================
-# 1. PAGE CONFIG & ULTRA-GLASSMORPHIC UI
+# 1. PAGE CONFIG & GLASSMORPHIC CHATGPT-STYLE UI
 # ==========================================
 st.set_page_config(page_title="AB", layout="wide", initial_sidebar_state="collapsed")
 
@@ -20,134 +22,161 @@ st.markdown("""
         -webkit-font-smoothing: antialiased;
     }
 
+    /* Deep Obsidian Frosted Glass Canvas */
     .stApp {
         background:
-            radial-gradient(ellipse at 18% 5%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
-            radial-gradient(ellipse at 85% 25%, rgba(168, 85, 247, 0.12) 0%, transparent 45%),
-            radial-gradient(ellipse at 50% 95%, rgba(14, 165, 233, 0.11) 0%, transparent 50%),
-            #04070d;
+            radial-gradient(ellipse at 18% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+            radial-gradient(ellipse at 85% 20%, rgba(99, 102, 241, 0.12) 0%, transparent 45%),
+            radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.10) 0%, transparent 50%),
+            #050810;
         color: #f8fafc;
     }
 
+    /* Hide Default Streamlit Chrome */
     #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
         visibility: hidden !important;
         display: none !important;
     }
-
     header[data-testid="stHeader"] {
         background: transparent !important;
     }
 
-    /* Left Sidebar Glass Toggle Pill */
+    /* Top Left Two-Line Glass Menu Button (Matching Screenshot 2) */
     [data-testid="collapsedControl"],
     [data-testid="stSidebarCollapseButton"] button {
         background: rgba(255, 255, 255, 0.08) !important;
-        backdrop-filter: blur(20px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-        border: 1px solid rgba(125, 211, 252, 0.35) !important;
-        box-shadow: 0 0 16px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-        border-radius: 14px !important;
-        color: #e0f2fe !important;
+        backdrop-filter: blur(22px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        border-radius: 50% !important;
+        width: 42px !important;
+        height: 42px !important;
+        color: #f8fafc !important;
     }
 
     .block-container {
-        padding-top: 2.2rem !important;
-        max-width: 860px !important;
+        padding-top: 1.2rem !important;
+        max-width: 820px !important;
+    }
+
+    /* Top Minimal Bar */
+    .top-nav-row {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        margin-bottom: 10px;
     }
 
     /* Frosted Glass Chat Messages */
     [data-testid="stChatMessage"] {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.068) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
         backdrop-filter: blur(26px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
         border: 1px solid rgba(255, 255, 255, 0.11) !important;
-        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
         border-radius: 22px !important;
-        padding: 16px 20px !important;
+        padding: 15px 19px !important;
         margin-bottom: 14px !important;
     }
 
     [data-testid="stChatMessage"] p,
     [data-testid="stChatMessage"] li {
         font-size: 15px !important;
-        line-height: 1.68 !important;
-        letter-spacing: 0.15px !important;
+        line-height: 1.66 !important;
         color: #f1f5f9 !important;
     }
 
-    [data-testid="stChatMessageAvatarUser"],
-    [data-testid="stChatMessageAvatarAssistant"] {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.18) !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-        border-radius: 12px !important;
-    }
-
-    /* Left Drawer Frosted Glass Panel */
+    /* Slide-Over Frosted Glass Sidebar Drawer (Matching Screenshot 1) */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, rgba(8, 13, 24, 0.88) 0%, rgba(5, 8, 16, 0.94) 100%) !important;
-        backdrop-filter: blur(32px) saturate(190%) !important;
-        -webkit-backdrop-filter: blur(32px) saturate(190%) !important;
-        border-right: 1px solid rgba(125, 211, 252, 0.16) !important;
-        box-shadow: 12px 0 40px rgba(0, 0, 0, 0.6) !important;
+        background: linear-gradient(180deg, rgba(10, 15, 28, 0.90) 0%, rgba(6, 9, 18, 0.96) 100%) !important;
+        backdrop-filter: blur(34px) saturate(190%) !important;
+        -webkit-backdrop-filter: blur(34px) saturate(190%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 16px 0 48px rgba(0, 0, 0, 0.72) !important;
     }
 
-    .sidebar-section-label {
-        font-size: 10.5px;
+    .drawer-brand {
+        font-size: 20px;
         font-weight: 700;
-        letter-spacing: 1.6px;
-        text-transform: uppercase;
-        color: #7dd3fc;
-        margin: 14px 0 8px 2px;
-        opacity: 0.9;
+        letter-spacing: 0.4px;
+        color: #ffffff;
+        margin: 4px 0 14px 4px;
     }
 
+    .drawer-section {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        color: #94a3b8;
+        margin: 18px 0 8px 6px;
+    }
+
+    /* Clean Drawer Menu Items (No Heavy Borders, Hover Glass Pill) */
     [data-testid="stSidebar"] .stButton > button {
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02)) !important;
-        backdrop-filter: blur(18px) !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        box-shadow: none !important;
         color: #e2e8f0 !important;
-        border: 1px solid rgba(255, 255, 255, 0.10) !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
         border-radius: 14px !important;
-        padding: 9px 14px !important;
-        font-size: 13px !important;
+        padding: 9px 12px !important;
+        font-size: 14px !important;
         font-weight: 500 !important;
         text-align: left !important;
         justify-content: flex-start !important;
-        transition: all 0.22s ease !important;
+        transition: all 0.18s ease !important;
     }
 
     [data-testid="stSidebar"] .stButton > button:hover {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.10)) !important;
-        border-color: rgba(125, 211, 252, 0.50) !important;
-        box-shadow: 0 0 16px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
         color: #ffffff !important;
-        transform: translateX(3px);
     }
 
-    /* Neon-Glow Rounded Glass Input Box (No Red Focus Line) */
+    /* Main Screen Starter Rows (Matching Screenshot 2 Bottom Prompts) */
+    .main-starter .stButton > button {
+        background: rgba(255, 255, 255, 0.045) !important;
+        backdrop-filter: blur(18px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.09) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+        color: #cbd5e1 !important;
+        border-radius: 16px !important;
+        padding: 11px 16px !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+    }
+
+    .main-starter .stButton > button:hover {
+        background: rgba(56, 189, 248, 0.14) !important;
+        border-color: rgba(125, 211, 252, 0.35) !important;
+        color: #ffffff !important;
+    }
+
+    /* Neon-Glow Pill Chat Input (No Red Outline) */
     [data-testid="stBottom"],
     [data-testid="stBottom"] > div {
         background: transparent !important;
     }
 
     [data-testid="stChatInput"] {
-        background: linear-gradient(135deg, rgba(17, 25, 44, 0.72) 0%, rgba(10, 15, 28, 0.82) 100%) !important;
+        background: linear-gradient(135deg, rgba(18, 26, 46, 0.78) 0%, rgba(10, 15, 28, 0.88) 100%) !important;
         backdrop-filter: blur(28px) saturate(190%) !important;
         -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.35) !important;
-        border-radius: 28px !important;
-        box-shadow: 0 0 22px rgba(56, 189, 248, 0.18), 0 10px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        border: 1px solid rgba(56, 189, 248, 0.32) !important;
+        border-radius: 30px !important;
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.16), 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
         padding: 4px 8px !important;
-        transition: all 0.28s ease !important;
+        transition: all 0.25s ease !important;
     }
 
     [data-testid="stChatInput"]:focus-within,
     [data-testid="stChatInput"] > div:focus-within,
     [data-testid="stChatInput"] textarea:focus {
-        border-color: rgba(125, 211, 252, 0.85) !important;
+        border-color: rgba(96, 165, 250, 0.85) !important;
         outline: none !important;
-        box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), 0 0 48px rgba(129, 140, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+        box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), 0 0 46px rgba(99, 102, 241, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
     }
 
     [data-testid="stChatInput"] > div {
@@ -162,16 +191,23 @@ st.markdown("""
         caret-color: #38bdf8 !important;
     }
 
-    [data-testid="stChatInput"] textarea::placeholder {
-        color: #94a3b8 !important;
-    }
-
     [data-testid="stChatInputSubmitButton"] {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(129, 140, 248, 0.28)) !important;
-        border: 1px solid rgba(125, 211, 252, 0.55) !important;
-        box-shadow: 0 0 14px rgba(56, 189, 248, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+        background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
+        border: none !important;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
         border-radius: 50% !important;
         color: #ffffff !important;
+    }
+
+    /* Voice Agent Glass Panel */
+    .voice-box {
+        background: linear-gradient(145deg, rgba(37, 99, 235, 0.16), rgba(56, 189, 248, 0.06));
+        backdrop-filter: blur(24px);
+        border: 1px solid rgba(96, 165, 250, 0.35);
+        border-radius: 22px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 0 28px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
 </style>
 """, unsafe_allow_html=True)
@@ -188,7 +224,27 @@ X_ACCESS_SECRET = st.secrets.get("X_ACCESS_SECRET", "").strip()
 ai_client = genai.Client(api_key=GEMINI_API_KEY, http_options={"api_version": "v1beta"})
 
 # ==========================================
-# 3. AAYBEE (AB) MULTI-AGENT TOOLS
+# 3. SESSION STATE & MULTI-CHAT STORAGE
+# ==========================================
+if "chats" not in st.session_state:
+    st.session_state.chats = {"New Session": []}
+if "active_chat" not in st.session_state:
+    st.session_state.active_chat = "New Session"
+if "voice_mode" not in st.session_state:
+    st.session_state.voice_mode = False
+if "speak_last" not in st.session_state:
+    st.session_state.speak_last = False
+if "custom_persona" not in st.session_state:
+    st.session_state.custom_persona = "Executive, sharp, articulate, concise, zero emojis."
+if "library_notes" not in st.session_state:
+    st.session_state.library_notes = []
+if "active_view" not in st.session_state:
+    st.session_state.active_view = "chat"
+
+messages = st.session_state.chats[st.session_state.active_chat]
+
+# ==========================================
+# 4. AAYBEE (AB) MULTI-AGENT TOOLS
 # ==========================================
 
 def search_the_world(query: str) -> str:
@@ -247,8 +303,13 @@ def publish_on_x(post_text: str) -> str:
     except Exception as e:
         return f"X post failed: {str(e)}"
 
+def generate_image_url(prompt: str) -> str:
+    """Clean image generation URL return karta hai."""
+    encoded = urllib.parse.quote(prompt)
+    return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true"
+
 # ==========================================
-# 4. AUTO-DETECT AVAILABLE GEMINI MODEL
+# 5. AUTO-DETECT GEMINI MODEL & STREAMING BRAIN
 # ==========================================
 
 @st.cache_data(ttl=3600)
@@ -267,16 +328,17 @@ def get_working_models():
         pass
     return candidates
 
-SYSTEM_INSTRUCTION = """
+def build_system_instruction():
+    return f"""
 Tumhara naam Aaybee hai, aur log tumhe 'AB' keh kar bulate hain.
-Tum ek ultra-refined, sharp, aur executive Personal AI Co-Pilot ho jiske paas multiple specialized agent capabilities hain.
+User Preference / Custom Tone: {st.session_state.custom_persona}
 
-Rules:
-1. Apni guftagu mein ek composed, intelligent, aur high-caliber executive vibe rakho — crisp, articulate, aur to-the-point.
-2. KABHI BHI koi emoji use mat karo. Sirf clean typography aur structured markdown use karo.
-3. Specialized capabilities: Market & Trading Analyst, Breaking Financial & World News, X Auto-Publisher, Executive Writing & Text Polishing, Multi-Language Translator, Excel/Sheets Formula Specialist, aur Video/Brand Copy Strategist.
-4. Normal conversation, translation, email drafting, formula writing, aur text polishing mein koi external tool call mat karo—foran apni intelligence se jawab do.
-5. Sirf tab tools use karo jab user explicitly live market prices, breaking news, current web search, ya X par post karne ko kahe.
+Strict Rules:
+1. KABHI BHI koi emoji use mat karo. Sirf clean typography aur structured markdown use karo.
+2. Crisp, articulate, aur executive andaaz mein baat karo — bina faltu filler ke.
+3. Normal conversation, translation, email drafting, Excel/Sheets formulas, scripts, aur text polishing mein koi external tool call mat karo—foran apni intelligence se jawab do.
+4. Sirf tab tools use karo jab user explicitly live market prices, breaking news, current web search, ya X par post karne ko kahe.
+5. Agar voice conversation chal rahi ho toh jawab natural, clear, aur spoken-friendly rakho (2–4 crisp sentences) taake sunne mein achha lage.
 """
 
 def stream_aaybee_brain(chat_history):
@@ -296,7 +358,7 @@ def stream_aaybee_brain(chat_history):
                 model=model_name,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
+                    system_instruction=build_system_instruction(),
                     tools=[search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x],
                     temperature=0.55
                 )
@@ -314,65 +376,116 @@ def stream_aaybee_brain(chat_history):
 
     yield f"API Error: {last_error}"
 
-# ==========================================
-# 5. COLLAPSIBLE LEFT AGENT DRAWER + CLEAN CHAT
-# ==========================================
+def transcribe_voice(audio_bytes):
+    """User ki voice recording ko Gemini se text mein convert karta hai."""
+    for model_name in get_working_models():
+        try:
+            res = ai_client.models.generate_content(
+                model=model_name,
+                contents=[
+                    "Transcribe this audio accurately in the exact language spoken (English, Urdu, Roman Urdu, or Arabic). Return only the spoken text, nothing else.",
+                    types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav")
+                ]
+            )
+            if res.text:
+                return res.text.strip()
+        except Exception:
+            continue
+    return ""
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+def speak_text_in_browser(text):
+    """AB ka jawab browser mein voice ke zariye sunata hai."""
+    clean = text.replace('"', "'").replace("\n", " ").replace("*", "").replace("#", "")[:600]
+    components.html(f"""
+    <script>
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance("{clean}");
+        msg.rate = 1.02;
+        msg.pitch = 1.0;
+        window.speechSynthesis.speak(msg);
+    </script>
+    """, height=0)
 
-def add_agent_msg(role, text):
-    st.session_state.messages.append({"role": role, "content": text})
+def switch_to_chat(title, seed_role=None, seed_text=None):
+    st.session_state.active_view = "chat"
+    if title not in st.session_state.chats:
+        st.session_state.chats[title] = []
+    st.session_state.active_chat = title
+    if seed_role and seed_text:
+        st.session_state.chats[title].append({"role": seed_role, "content": seed_text})
     st.rerun()
 
+# ==========================================
+# 6. LEFT SLIDE-OVER DRAWER (EXACT SCREENSHOT 1 STRUCTURE)
+# ==========================================
 with st.sidebar:
-    st.markdown('<div class="sidebar-section-label">Market & Trading</div>', unsafe_allow_html=True)
-    if st.button("Live Market Pulse", use_container_width=True):
-        add_agent_msg("user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H EMA structure check karke sharp summary do.")
-    if st.button("Gold & Forex Setup", use_container_width=True):
-        add_agent_msg("user", "Gold (GC=F) aur GBP/USD (GBPUSD=X) ka live technical structure aur key levels check karke intraday bias batao.")
-    if st.button("Breaking News", use_container_width=True):
-        add_agent_msg("user", "Abhi ki latest global aur financial breaking news check karke top market-moving highlights batao.")
+    st.markdown('<div class="drawer-brand">AB</div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="sidebar-section-label">Social & Content</div>', unsafe_allow_html=True)
-    if st.button("Post to X", use_container_width=True):
-        add_agent_msg("user", "Abhi ki live market aur news dekh kar ek sharp trading insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
-    if st.button("X Thread / Hook Agent", use_container_width=True):
-        add_agent_msg("assistant", "Topic batayein — main X ke liye high-retention thread aur crisp hooks tayyar kar dunga.")
-    if st.button("Short Video Script", use_container_width=True):
-        add_agent_msg("assistant", "Video ka topic aur duration batayein — main natural, humanistic voiceover script likh dunga.")
+    # Search Chats Input
+    search_q = st.text_input("Search", placeholder="Search chats or agents...", label_visibility="collapsed")
 
-    st.markdown('<div class="sidebar-section-label">Writing & Language</div>', unsafe_allow_html=True)
-    if st.button("Polish Text", use_container_width=True):
-        add_agent_msg("assistant", "Apna text bhejein — main usay clean, natural, aur executive tone mein polish kar dunga.")
-    if st.button("Translate", use_container_width=True):
-        add_agent_msg("assistant", "Text aur target language likhein (English, Urdu, Roman Urdu, ya Arabic) — main foran translate kar dunga.")
-    if st.button("Draft Email", use_container_width=True):
-        add_agent_msg("assistant", "Email ka maqsad aur recipient batayein — main ek crisp, professional draft tayyar kar dunga.")
-
-    st.markdown('<div class="sidebar-section-label">Data, Ops & System</div>', unsafe_allow_html=True)
-    if st.button("Excel / Sheets Agent", use_container_width=True):
-        add_agent_msg("assistant", "Apna sheet structure ya formula requirement batayein — main exact Excel / Google Sheets formula ya logic de dunga.")
-    if st.button("Deep Web Research", use_container_width=True):
-        add_agent_msg("assistant", "Kis topic par live research chahiye? Sawal likhein, main latest sources se verified summary nikal kar dunga.")
-    if st.button("Clear Conversation", use_container_width=True):
-        st.session_state.messages = []
+    # Top Core Navigation (Matching Screenshot 1)
+    if st.button("Images", use_container_width=True):
+        st.session_state.active_view = "images"
+        st.rerun()
+    if st.button("Library", use_container_width=True):
+        st.session_state.active_view = "library"
+        st.rerun()
+    if st.button("Customize", use_container_width=True):
+        st.session_state.active_view = "customize"
+        st.rerun()
+    if st.button("Projects", use_container_width=True):
+        st.session_state.active_view = "projects"
+        st.rerun()
+    if st.button("Voice Agent", use_container_width=True):
+        st.session_state.active_view = "chat"
+        st.session_state.voice_mode = not st.session_state.voice_mode
+        st.rerun()
+    if st.button("Explore Agents", use_container_width=True):
+        st.session_state.active_view = "explore"
         st.rerun()
 
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+    # Pinned Section
+    st.markdown('<div class="drawer-section">Pinned</div>', unsafe_allow_html=True)
+    if st.button("Live Market Pulse", use_container_width=True):
+        switch_to_chat("Market Pulse", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
+    if st.button("Post to X", use_container_width=True):
+        switch_to_chat("X Publisher", "user", "Abhi ki live market aur breaking news dekh kar ek sharp insight tweet likho (bina kisi emoji ke) aur usay X par publish kar do.")
 
-if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
-    with st.chat_message("assistant"):
-        full_reply = st.write_stream(stream_aaybee_brain(st.session_state.messages))
-    st.session_state.messages.append({"role": "assistant", "content": full_reply})
+    # Chats Section (Dynamic History)
+    st.markdown('<div class="drawer-section">Chats</div>', unsafe_allow_html=True)
+    for chat_name in list(st.session_state.chats.keys()):
+        if not search_q or search_q.lower() in chat_name.lower():
+            if st.button(chat_name, key=f"chat_{chat_name}", use_container_width=True):
+                st.session_state.active_view = "chat"
+                st.session_state.active_chat = chat_name
+                st.rerun()
 
-if user_input := st.chat_input("Ask or command AB..."):
-    st.session_state.messages.append({"role": "user", "content": user_input})
-    with st.chat_message("user"):
-        st.markdown(user_input)
+    st.divider()
+    if st.button("+ New Chat", use_container_width=True):
+        new_name = f"Session {len(st.session_state.chats) + 1}"
+        st.session_state.chats[new_name] = []
+        st.session_state.active_chat = new_name
+        st.session_state.active_view = "chat"
+        st.rerun()
 
-    with st.chat_message("assistant"):
-        full_reply = st.write_stream(stream_aaybee_brain(st.session_state.messages))
-    st.session_state.messages.append({"role": "assistant", "content": full_reply})
+# ==========================================
+# 7. TOP RIGHT CONTROLS (TEMP / NEW CHAT & VOICE WAVEFORM)
+# ==========================================
+top_col1, top_col2, top_col3 = st.columns([6, 1.3, 1.3])
+with top_col2:
+    if st.button("Voice", use_container_width=True):
+        st.session_state.active_view = "chat"
+        st.session_state.voice_mode = not st.session_state.voice_mode
+        st.rerun()
+with top_col3:
+    if st.button("Clear", use_container_width=True):
+        st.session_state.chats[st.session_state.active_chat] = []
+        st.session_state.active_view = "chat"
+        st.rerun()
+
+# ==========================================
+# 8. SPECIALIZED VIEWS (IMAGES / LIBRARY / CUSTOMIZE / PROJECTS / EXPLORE)
+# ==========================================
+if st.session_state.active_view == "images":
+    st.markdown("### Image S
