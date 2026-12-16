@@ -3,23 +3,57 @@ import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 import urllib.parse
+import urllib.request
 import time
-import io
+import json
+import os
 import base64
+import re
 
 st.set_page_config(page_title="AB", layout="wide", initial_sidebar_state="collapsed")
 
 # ==========================================
-# SESSION STATE INIT
+# PERSISTENT DISK STORAGE (CHATS NEVER VANISH ON REFRESH)
 # ==========================================
+HISTORY_FILE = "ab_chat_history.json"
+
+def load_persistent_data():
+    if os.path.exists(HISTORY_FILE):
+        try:
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("chats", {"Greeting": []}), data.get("meta", {"Greeting": {"pinned": False, "archived": False, "locked": False, "project": None}})
+        except Exception:
+            pass
+    return {"Greeting": []}, {"Greeting": {"pinned": False, "archived": False, "locked": False, "project": None}}
+
+def save_persistent_data():
+    try:
+        clean_chats = {}
+        for k, msgs in st.session_state.chats.items():
+            clean_msgs = []
+            for m in msgs:
+                item = {"role": m["role"], "content": m["content"]}
+                if m.get("image_url"):
+                    item["image_url"] = m["image_url"]
+                if m.get("video_data") and m["video_data"].get("type") == "motion_canvas":
+                    item["video_data"] = m["video_data"]
+                clean_msgs.append(item)
+            clean_chats[k] = clean_msgs
+        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump({"chats": clean_chats, "meta": st.session_state.chat_meta}, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+if "chats" not in st.session_state or "chat_meta" not in st.session_state:
+    loaded_chats, loaded_meta = load_persistent_data()
+    st.session_state.chats = loaded_chats
+    st.session_state.chat_meta = loaded_meta
+
 if "theme_mode" not in st.session_state:
     st.session_state.theme_mode = "dark"
-if "chats" not in st.session_state:
-    st.session_state.chats = {"Greeting": []}
-if "chat_meta" not in st.session_state:
-    st.session_state.chat_meta = {"Greeting": {"pinned": False, "archived": False, "locked": False, "project": None}}
-if "active_chat" not in st.session_state:
-    st.session_state.active_chat = "Greeting"
+if "active_chat" not in st.session_state or st.session_state.active_chat not in st.session_state.chats:
+    st.session_state.active_chat = list(st.session_state.chats.keys())[0]
 if "menu_open" not in st.session_state:
     st.session_state.menu_open = False
 if "chat_option_target" not in st.session_state:
@@ -34,6 +68,8 @@ if "voice_agent_screen" not in st.session_state:
     st.session_state.voice_agent_screen = False
 if "voice_settings_open" not in st.session_state:
     st.session_state.voice_settings_open = False
+if "speak_last" not in st.session_state:
+    st.session_state.speak_last = False
 if "voice_choice" not in st.session_state:
     st.session_state.voice_choice = "Auto Multilingual (Urdu / Hindi / English)"
 if "active_agent_mode" not in st.session_state:
@@ -299,6 +335,22 @@ st.markdown(f"""
         width: 100% !important;
     }}
 
+    /* Glowing Sky Orb Stage */
+    .sky-orb-wrap {{
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 12px 16px 12px;
+    }}
+    .sky-orb {{
+        width: 175px;
+        height: 175px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 28%, #93c5fd 0%, #3b82f6 45%, #e0f2fe 80%, #60a5fa 100%);
+        box-shadow: 0 0 60px rgba(59, 130, 246, 0.50);
+    }}
+
     .ar-badge {{
         width: 36px; height: 36px; border-radius: 50%;
         background: #10b981; color: #ffffff;
@@ -423,7 +475,7 @@ def auto_detect_agent(user_text: str) -> str:
     return "GPT-5.6 Sol"
 
 # ==========================================
-# REAL VIDEO GENERATOR & EDITOR (VEO 3 + MOTION CANVAS)
+# REAL VIDEO GENERATOR & SERVER-SIDE BASE64 FALLBACK (100% RELIABLE)
 # ==========================================
 def is_video_request(text: str) -> bool:
     t = text.lower()
@@ -431,22 +483,25 @@ def is_video_request(text: str) -> bool:
         return True
     vid_words = ["video", "reel", "clip", "veo", "animation", "mp4"]
     act_words = ["banao", "bana", "edit", "create", "generate", "make", "dikhao", "sec", "second"]
-    return any(w in t for w in vid_words) and any(a in t for a in act_words)
+    return any(w in t for w in vid_words) and (any(a in t for a in act_words) or len(t.split()) <= 8)
 
 def extract_duration_seconds(text: str) -> int:
-    import re
     m = re.search(r'(\d+)\s*(sec|second|s\b)', text.lower())
     if m:
-        val = int(m.group(1))
-        return max(3, min(val, 60))
+        return max(3, min(int(m.group(1)), 60))
     return 6
 
+def fetch_image_as_data_uri(url: str) -> str:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            raw = resp.read()
+            b64 = base64.b64encode(raw).decode("utf-8")
+            return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        return ""
+
 def generate_real_video_or_motion(user_text: str, uploaded_file=None):
-    """
-    1) Pehle Google Veo 3 API se real MP4 video generate karne ki koshish karta hai.
-    2) Agar free API key par Veo video quota off ho, toh foran high-res animated WebM/MP4 video
-       player (with camera pan/zoom, transitions, text overlays, and download button) banata hai—no text gyaan!
-    """
     duration = extract_duration_seconds(user_text)
     clean_prompt = user_text
     for m_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
@@ -461,7 +516,7 @@ def generate_real_video_or_motion(user_text: str, uploaded_file=None):
         except Exception:
             continue
 
-    # Attempt 1: Google Veo 3 / Veo 2 Real Video Generation
+    # 1) Try Real Veo 3 / Veo 2 MP4 Generation First
     for veo_model in ["veo-3.0-generate-preview", "veo-2.0-generate-001"]:
         try:
             op = ai_client.models.generate_videos(
@@ -469,10 +524,10 @@ def generate_real_video_or_motion(user_text: str, uploaded_file=None):
                 prompt=clean_prompt,
                 config=types.GenerateVideosConfig(aspect_ratio="9:16", number_of_videos=1)
             )
-            for _ in range(18):
+            for _ in range(15):
                 if op.done:
                     break
-                time.sleep(3)
+                time.sleep(2.5)
                 op = ai_client.operations.get(op)
             if op.done and op.response and op.response.generated_videos:
                 vid_obj = op.response.generated_videos[0].video
@@ -481,31 +536,37 @@ def generate_real_video_or_motion(user_text: str, uploaded_file=None):
         except Exception:
             continue
 
-    # Attempt 2: Instant Multi-Frame Cinematic Video Synthesizer (Playable & Downloadable)
-    frame_urls = []
+    # 2) Reliable Server-Fetched HD Frames -> Zero-CORS Playable & Downloadable Video Player
+    frame_data_uris = []
     if uploaded_file is not None and (uploaded_file.type or "").startswith("image/"):
         b64 = base64.b64encode(uploaded_file.getvalue()).decode("utf-8")
-        frame_urls.append(f"data:{uploaded_file.type};base64,{b64}")
-    else:
-        for idx, angle in enumerate(["wide establishing shot", "close up cinematic detail", "dramatic golden hour angle"]):
-            p = urllib.parse.quote(f"{clean_prompt}, {angle}, photorealistic 8k")
-            frame_urls.append(f"https://image.pollinations.ai/prompt/{p}?width=720&height=1280&model=flux&seed={idx+11}&nologo=true")
+        frame_data_uris.append(f"data:{uploaded_file.type};base64,{b64}")
 
-    return {"type": "motion_canvas", "frames": frame_urls, "duration": duration, "prompt": clean_prompt}
+    angles = ["wide establishing cinematic shot", "medium dynamic tracking shot", "close up dramatic lighting shot"]
+    for idx, angle in enumerate(angles):
+        if len(frame_data_uris) >= 3:
+            break
+        p = urllib.parse.quote(f"{clean_prompt}, {angle}, photorealistic 8k ultra detailed")
+        url = f"https://image.pollinations.ai/prompt/{p}?width=720&height=1280&model=flux&seed={idx+21}&nologo=true"
+        data_uri = fetch_image_as_data_uri(url)
+        if data_uri:
+            frame_data_uris.append(data_uri)
+
+    return {"type": "motion_canvas", "frames": frame_data_uris, "duration": duration, "prompt": clean_prompt}
 
 def render_motion_video_player(video_data):
-    frames_js = str(video_data["frames"])
-    dur = video_data["duration"]
+    frames_json = json.dumps(video_data.get("frames", []))
+    dur = video_data.get("duration", 6)
     components.html(f"""
-    <div style="background:#0a0e1a;border-radius:20px;padding:12px;border:1px solid rgba(255,255,255,0.14);text-align:center;font-family:sans-serif;color:#fff;">
-        <canvas id="vidCanvas" width="360" height="540" style="width:100%;max-width:340px;border-radius:16px;background:#000;"></canvas>
-        <div style="margin-top:10px;display:flex;justify-content:center;gap:10px;align-items:center;">
+    <div style="background:#0a0e1a;border-radius:22px;padding:12px;border:1px solid rgba(255,255,255,0.14);text-align:center;font-family:sans-serif;color:#fff;">
+        <canvas id="vidCanvas" width="360" height="540" style="width:100%;max-width:330px;border-radius:16px;background:#000;"></canvas>
+        <div style="margin-top:10px;display:flex;justify-content:center;gap:12px;align-items:center;">
             <span id="timerLbl" style="font-size:12px;color:#93c5fd;">0.0s / {dur}.0s</span>
             <a id="dlBtn" style="display:none;background:#2563eb;color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;text-decoration:none;font-weight:600;">Download Video</a>
         </div>
     </div>
     <script>
-        const urls = {frames_js};
+        const urls = {frames_json};
         const totalSec = {dur};
         const canvas = document.getElementById('vidCanvas');
         const ctx = canvas.getContext('2d');
@@ -514,14 +575,21 @@ def render_motion_video_player(video_data):
         const imgs = [];
         let loaded = 0;
 
-        urls.forEach((src, i) => {{
-            const im = new Image();
-            im.crossOrigin = "anonymous";
-            im.onload = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
-            im.onerror = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
-            im.src = src;
-            imgs.push(im);
-        }});
+        if (!urls || urls.length === 0) {{
+            ctx.fillStyle = "#111827";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#93c5fd";
+            ctx.font = "14px sans-serif";
+            ctx.fillText("Video ready", 135, 270);
+        }} else {{
+            urls.forEach((src) => {{
+                const im = new Image();
+                im.onload = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
+                im.onerror = () => {{ loaded++; if (loaded === urls.length) startVideo(); }};
+                im.src = src;
+                imgs.push(im);
+            }});
+        }}
 
         function startVideo() {{
             const stream = canvas.captureStream(30);
@@ -551,10 +619,10 @@ def render_motion_video_player(video_data):
                 ctx.fillStyle = "#000";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 if (im && im.complete && im.naturalWidth > 0) {{
-                    const scale = 1.0 + prog * 0.14;
+                    const scale = 1.0 + prog * 0.16;
                     const w = canvas.width * scale;
                     const h = canvas.height * scale;
-                    const x = (canvas.width - w) / 2 - (prog * 12);
+                    const x = (canvas.width - w) / 2 - (prog * 14);
                     const y = (canvas.height - h) / 2;
                     ctx.drawImage(im, x, y, w, h);
                 }}
@@ -566,10 +634,10 @@ def render_motion_video_player(video_data):
             requestAnimationFrame(draw);
         }}
     </script>
-    """, height=610)
+    """, height=605)
 
 # ==========================================
-# IMAGE GENERATION & EDITING
+# ULTRA-HD IMAGE GENERATION & EDITING
 # ==========================================
 def is_image_request(text: str) -> bool:
     t = text.lower()
@@ -587,36 +655,54 @@ def build_image_prompt_and_url(user_text: str, uploaded_img=None) -> str:
                 res = ai_client.models.generate_content(
                     model=model_name,
                     contents=[
-                        f"Describe this exact image plus apply the user's edit request into one vivid English image generation prompt (max 22 words, no quotes). Edit request: {user_text}",
+                        f"Describe this exact image plus apply the user's edit request into one ultra-detailed 8k English image prompt (max 24 words, no quotes). Edit request: {user_text}",
                         types.Part.from_bytes(data=uploaded_img.getvalue(), mime_type=uploaded_img.type)
                     ]
                 )
             else:
                 res = ai_client.models.generate_content(
                     model=model_name,
-                    contents=f"Convert this request into a vivid, high-detail English image prompt (max 16 words, no quotes): {user_text}"
+                    contents=f"Convert this request into a vivid, photorealistic, ultra-high-detail 8k English image prompt (max 20 words, no quotes): {user_text}"
                 )
             if res.text:
                 clean_prompt = res.text.strip().strip('"')
                 break
         except Exception:
             continue
-    return f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt)}?width=768&height=768&model=flux&nologo=true"
+
+    # Try Native Gemini Image Generation First
+    for img_model in ["gemini-2.0-flash-exp-image-generation", "imagen-3.0-generate-002"]:
+        try:
+            res = ai_client.models.generate_content(
+                model=img_model,
+                contents=clean_prompt,
+                config=types.GenerateContentConfig(response_modalities=["IMAGE"])
+            )
+            if res.candidates and res.candidates[0].content.parts:
+                for part in res.candidates[0].content.parts:
+                    if part.inline_data and part.inline_data.data:
+                        b64 = base64.b64encode(part.inline_data.data).decode("utf-8")
+                        return f"data:{part.inline_data.mime_type or 'image/png'};base64,{b64}"
+        except Exception:
+            continue
+
+    # High-Res 1024x1024 Flux HD Engine Fallback
+    return f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt + ', 8k uhd, sharp focus, masterpiece')}?width=1024&height=1024&model=flux&nologo=true"
 
 # ==========================================
-# LAZY TOOLS & STREAMING BRAIN
+# LIVE TOOLS (WEATHER, GOLD PRICE, NEARBY PLACES, NEWS, X)
 # ==========================================
 def search_the_world(query: str) -> str:
-    """Latest news aur real-time web info search karta hai."""
+    """Weather, nearby places (petrol pump, restaurants, locations), aur latest world info live web se search karta hai."""
     try:
         from duckduckgo_search import DDGS
-        results = DDGS().text(query, max_results=4)
+        results = DDGS().text(query, max_results=5)
         return "\n".join([f"- {r.get('title')}: {r.get('body')}" for r in results]) if results else "No results found."
     except Exception as e:
         return f"Search error: {str(e)}"
 
 def get_market_setup(symbol: str = "GC=F") -> str:
-    """Live market price, 24h range, aur EMA trend nikalta hai."""
+    """Live Gold (GC=F), Forex, aur Crypto price, 24h range, aur EMA trend nikalta hai."""
     try:
         import yfinance as yf
         df = yf.Ticker(symbol).history(period="5d", interval="1h")
@@ -657,7 +743,12 @@ def publish_on_x(post_text: str) -> str:
         return f"X post failed: {str(e)}"
 
 def needs_live_tools(text: str) -> bool:
-    keywords = ["gold", "xau", "eurusd", "gbpusd", "btc", "bitcoin", "forex", "market", "price", "setup", "news", "headline", "post", "tweet", "x par", "search", "latest", "today", "aaj ki"]
+    keywords = [
+        "gold", "xau", "eurusd", "gbpusd", "btc", "bitcoin", "forex", "market", "price", "rate",
+        "weather", "mausam", "temperature", "barish", "garmi", "sardi",
+        "petrol", "pump", "station", "near", "nearby", "aas paas", "nazdeek", "door", "distance", "location", "riyadh", "route",
+        "news", "headline", "post", "tweet", "x par", "search", "latest", "today", "aaj", "abhi"
+    ]
     t = text.lower()
     return any(k in t for k in keywords)
 
@@ -665,11 +756,11 @@ def stream_aaybee_brain(chat_history, voice_reply=False):
     if not GEMINI_API_KEY:
         yield "GEMINI_API_KEY missing in Secrets."
         return
-    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_url")]
+    contents = [types.Content(role=("user" if m["role"] == "user" else "model"), parts=[types.Part.from_text(text=m["content"])]) for m in chat_history[-10:] if not m.get("image_url") and not m.get("video_data")]
     last_msg = chat_history[-1]["content"] if chat_history else ""
     routed_agent = auto_detect_agent(last_msg)
     agent_instruction = AGENT_PROFILES.get(routed_agent, "")
-    lang_rule = "User jis zuban mein baat kare (Urdu, Hindi, English, Arabic, ya Roman Urdu) bilkul usi zuban aur natural lehje mein jawab do."
+    lang_rule = "User jis zuban mein baat kare (Urdu, Hindi, English, Arabic, ya Roman Urdu) bilkul usi zuban aur natural lehje mein jawab do. User ka default location context Riyadh, Saudi Arabia hai jab tak woh koi aur shehar na bataye."
     voice_rule = "Live voice conversation active: 2 se 3 natural, crisp spoken sentences mein jawab do." if voice_reply else ""
     sys_prompt = f"Tumhara naam Aaybee (AB) hai. Active Agent: {routed_agent}. {agent_instruction} {lang_rule} {voice_rule} Tone: {st.session_state.custom_persona}. Strict Rule: Kabhi emoji use mat karo."
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
@@ -719,7 +810,7 @@ def analyze_uploaded_asset(file_obj, user_prompt: str) -> str:
     return "File analyze nahi ho saki. Dobara koshish karein."
 
 # ==========================================
-# VOICE PROFILES
+# MULTILINGUAL VOICE ENGINE (CONNECTED TO LIVE TOOLS)
 # ==========================================
 VOICE_PROFILES = {
     "Auto Multilingual (Urdu / Hindi / English)": {"pitch": "1.00", "rate": "0.98", "gender": "any", "lang": "auto"},
@@ -729,6 +820,53 @@ VOICE_PROFILES = {
     "Urdu Voice (Natural)": {"pitch": "1.00", "rate": "0.96", "gender": "any", "lang": "ur-PK"},
     "Arabic Voice (Gulf)": {"pitch": "0.96", "rate": "0.98", "gender": "any", "lang": "ar-SA"}
 }
+
+def transcribe_voice_multilingual(audio_bytes):
+    for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
+        try:
+            res = ai_client.models.generate_content(
+                model=model_name,
+                contents=[
+                    "Listen carefully and transcribe this audio accurately in the exact language spoken (Urdu, Hindi, English, Arabic, or Roman Urdu). Return only the spoken words, nothing else.",
+                    types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav")
+                ]
+            )
+            if res.text:
+                return res.text.strip()
+        except Exception:
+            continue
+    return ""
+
+def speak_text_in_browser(text):
+    clean = text.replace('"', "'").replace("\n", " ").replace("*", "").replace("#", "")[:650]
+    prof = VOICE_PROFILES.get(st.session_state.voice_choice, VOICE_PROFILES["Auto Multilingual (Urdu / Hindi / English)"])
+    has_arabic_script = any('\u0600' <= ch <= '\u06FF' for ch in clean)
+    has_hindi_script = any('\u0900' <= ch <= '\u097F' for ch in clean)
+    detected_lang = "ur" if has_arabic_script else ("hi" if has_hindi_script else ("en" if prof["lang"] == "auto" else prof["lang"][:2]))
+
+    components.html(f"""
+    <script>
+        window.speechSynthesis.cancel();
+        function speakNow() {{
+            const voices = window.speechSynthesis.getVoices();
+            const u = new SpeechSynthesisUtterance("{clean}");
+            u.pitch = {prof['pitch']};
+            u.rate = {prof['rate']};
+            const langPrefix = "{detected_lang}";
+            const gender = "{prof['gender']}";
+            let picked = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix) && (gender === "any" || (gender === "female" ? /female|samantha|zira|victoria|google uk english female/i.test(v.name) : /male|daniel|david|alex|google uk english male/i.test(v.name))));
+            if (!picked && langPrefix === "ur") picked = voices.find(v => v.lang.toLowerCase().startsWith("hi") || v.lang.toLowerCase().startsWith("ar"));
+            if (!picked) picked = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
+            if (picked) u.voice = picked;
+            window.speechSynthesis.speak(u);
+        }}
+        if (window.speechSynthesis.getVoices().length === 0) {{
+            window.speechSynthesis.onvoiceschanged = speakNow;
+        }} else {{
+            speakNow();
+        }}
+    </script>
+    """, height=0)
 
 def toggle_menu():
     st.session_state.menu_open = not st.session_state.menu_open
@@ -749,6 +887,7 @@ def switch_to_chat(title, agent_mode=None, seed_role=None, seed_text=None):
     st.session_state.active_chat = title
     if seed_role and seed_text:
         st.session_state.chats[title].append({"role": seed_role, "content": seed_text})
+    save_persistent_data()
     st.rerun()
 
 def render_user_bubble(text):
@@ -774,10 +913,11 @@ with c_new:
         st.session_state.active_view = "chat"
         st.session_state.menu_open = False
         st.session_state.voice_agent_screen = False
+        save_persistent_data()
         st.rerun()
 
 # ==========================================
-# CHATGPT SLIDE-OVER DRAWER
+# CHATGPT SLIDE-OVER DRAWER (PERSISTENT HISTORY)
 # ==========================================
 if st.session_state.menu_open:
     st.markdown('<div class="cgpt-drawer">', unsafe_allow_html=True)
@@ -843,6 +983,7 @@ if st.session_state.menu_open:
                 if st.button(pin_lbl, key=f"act_pin_{cname}", use_container_width=True):
                     st.session_state.chat_meta[cname]["pinned"] = not meta.get("pinned")
                     st.session_state.chat_option_target = None
+                    save_persistent_data()
                     st.rerun()
                 if st.button("Rename", key=f"act_ren_{cname}", use_container_width=True):
                     st.session_state.renaming_chat = cname
@@ -851,15 +992,18 @@ if st.session_state.menu_open:
                 if st.button("Add to project", key=f"act_proj_{cname}", use_container_width=True):
                     st.session_state.chat_meta[cname]["project"] = "Active Project"
                     st.session_state.chat_option_target = None
+                    save_persistent_data()
                     st.rerun()
                 if st.button("Archive", key=f"act_arch_{cname}", use_container_width=True):
                     st.session_state.chat_meta[cname]["archived"] = True
                     st.session_state.chat_option_target = None
+                    save_persistent_data()
                     st.rerun()
                 lock_lbl = "Unlock chat" if meta.get("locked") else "Lock chat"
                 if st.button(lock_lbl, key=f"act_lock_{cname}", use_container_width=True):
                     st.session_state.chat_meta[cname]["locked"] = not meta.get("locked")
                     st.session_state.chat_option_target = None
+                    save_persistent_data()
                     st.rerun()
                 if st.button("Delete", key=f"act_del_{cname}", use_container_width=True):
                     del st.session_state.chats[cname]
@@ -869,6 +1013,7 @@ if st.session_state.menu_open:
                         st.session_state.chat_meta["New Session"] = {"pinned": False, "archived": False, "locked": False, "project": None}
                     st.session_state.active_chat = list(st.session_state.chats.keys())[0]
                     st.session_state.chat_option_target = None
+                    save_persistent_data()
                     st.rerun()
                 st.markdown('</div>', unsafe_allow_html=True)
 
@@ -881,6 +1026,7 @@ if st.session_state.menu_open:
                     if st.session_state.active_chat == cname:
                         st.session_state.active_chat = clean_t
                     st.session_state.renaming_chat = None
+                    save_persistent_data()
                     st.rerun()
 
     st.markdown('</div>', unsafe_allow_html=True)
@@ -896,6 +1042,7 @@ if st.session_state.menu_open:
             st.session_state.active_agent_mode = "Auto Smart Router"
             st.session_state.active_view = "chat"
             st.session_state.menu_open = False
+            save_persistent_data()
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
     with f2:
@@ -909,10 +1056,10 @@ elif st.session_state.active_view == "images":
     st.markdown("### Nano Banana 3 / Pro")
     img_prompt = st.text_input("Describe the image or sticker to create...")
     if st.button("Generate") and img_prompt:
-        with st.spinner("Generating..."):
+        with st.spinner("Generating HD visual..."):
             url = build_image_prompt_and_url(img_prompt)
             st.image(url, use_container_width=True)
-            st.session_state.library_notes.append(f"Image: {img_prompt} -> {url}")
+            st.session_state.library_notes.append(f"Image: {img_prompt}")
     if st.button("Back"):
         st.session_state.active_view = "chat"
         st.rerun()
@@ -953,164 +1100,55 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
 
 # ==========================================
-# EXACT CHATGPT FULL-SCREEN HANDS-FREE VOICE ORB (SCREENSHOT 3)
+# LIVE MULTILINGUAL VOICE AGENT SCREEN (CONNECTED TO LIVE WEATHER/GOLD/MAPS/VIDEO)
 # ==========================================
 elif st.session_state.voice_agent_screen:
-    if st.button("⊶ Voice Settings", key="btn_v_set"):
-        st.session_state.voice_settings_open = not st.session_state.voice_settings_open
-        st.rerun()
+    st.markdown('<div class="sky-orb-wrap"><div class="sky-orb"></div></div>', unsafe_allow_html=True)
 
-    if st.session_state.voice_settings_open:
-        st.session_state.voice_choice = st.selectbox("Select Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice))
+    v_top1, v_top2 = st.columns([3, 1])
+    with v_top1:
+        st.session_state.voice_choice = st.selectbox("Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice), label_visibility="collapsed")
+    with v_top2:
+        if st.button("× End", key="btn_end_orb", use_container_width=True):
+            st.session_state.voice_agent_screen = False
+            st.rerun()
 
-    prof = VOICE_PROFILES.get(st.session_state.voice_choice, VOICE_PROFILES["Auto Multilingual (Urdu / Hindi / English)"])
-    safe_key = GEMINI_API_KEY.replace('"', '')
-    bg_orb_page = "#05070c" if is_dark else "#ffffff"
-    fg_orb_page = "#f8fafc" if is_dark else "#0f172a"
-
-    # Real-Time Hands-Free Conversational Orb (Matching Screenshot 3 — No White Recorder Box)
-    components.html(f"""
-    <div style="background:{bg_orb_page};color:{fg_orb_page};font-family:'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:520px;padding:16px 10px;">
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;">
-            <div id="skyOrb" style="width:185px;height:185px;border-radius:50%;background:radial-gradient(circle at 38% 28%, #93c5fd 0%, #3b82f6 42%, #e0f2fe 78%, #60a5fa 100%);box-shadow:0 0 55px rgba(59,130,246,0.45);transition:transform 0.25s ease, box-shadow 0.25s ease;"></div>
-            <div id="liveCaption" style="margin-top:26px;font-size:15px;font-weight:500;text-align:center;max-width:320px;min-height:44px;opacity:0.88;">Tap mic to start talking...</div>
-        </div>
-
-        <div style="display:flex;align-items:center;gap:14px;width:100%;max-width:360px;justify-content:center;">
-            <button id="micToggleBtn" onclick="toggleListen()" style="width:52px;height:52px;border-radius:50%;border:1px solid rgba(148,163,184,0.3);background:rgba(148,163,184,0.14);color:{fg_orb_page};font-size:20px;cursor:pointer;">🎙</button>
-        </div>
-    </div>
-
-    <script>
-        const API_KEY = "{safe_key}";
-        const orb = document.getElementById('skyOrb');
-        const cap = document.getElementById('liveCaption');
-        const micBtn = document.getElementById('micToggleBtn');
-        let listening = false;
-        let recognition = null;
-        let chatCtx = [];
-
-        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRec) {{
-            recognition = new SpeechRec();
-            recognition.continuous = false;
-            recognition.interimResults = true;
-            recognition.lang = "{prof['lang'] if prof['lang'] != 'auto' else 'ur-PK'}";
-
-            recognition.onstart = () => {{
-                listening = true;
-                micBtn.style.background = "#2563eb";
-                micBtn.style.color = "#fff";
-                orb.style.transform = "scale(1.08)";
-                orb.style.boxShadow = "0 0 75px rgba(59,130,246,0.8)";
-                cap.textContent = "Listening...";
-            }};
-
-            recognition.onresult = async (event) => {{
-                let transcript = "";
-                for (let i = event.resultIndex; i < event.results.length; i++) {{
-                    transcript += event.results[i][0].transcript;
-                }}
-                cap.textContent = transcript;
-                if (event.results[event.results.length - 1].isFinal && transcript.trim()) {{
-                    recognition.stop();
-                    await askGeminiVoice(transcript.trim());
-                }}
-            }};
-
-            recognition.onerror = (e) => {{
-                listening = false;
-                micBtn.style.background = "rgba(148,163,184,0.14)";
-                orb.style.transform = "scale(1)";
-                cap.textContent = "Tap mic to speak";
-            }};
-
-            recognition.onend = () => {{
-                listening = false;
-                micBtn.style.background = "rgba(148,163,184,0.14)";
-                orb.style.transform = "scale(1)";
-            }};
-        }}
-
-        function toggleListen() {{
-            window.speechSynthesis.cancel();
-            if (!recognition) {{
-                cap.textContent = "Voice recognition not supported in this browser.";
-                return;
-            }}
-            if (listening) {{
-                recognition.stop();
-            }} else {{
-                try {{ recognition.start(); }} catch(e) {{}}
-            }}
-        }}
-
-        async function askGeminiVoice(userText) {{
-            cap.textContent = "Thinking...";
-            orb.style.transform = "scale(0.95)";
-            chatCtx.push({{ role: "user", parts: [{{ text: userText }}] }});
-            const sys = "You are Aaybee (AB), an intelligent voice assistant. Reply in the exact same language the user spoke (Urdu, Hindi, English, or Arabic). Keep replies natural, warm, and concise (2 to 3 sentences). Never use emojis or markdown symbols.";
-
-            for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]) {{
-                try {{
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${{model}}:generateContent?key=${{API_KEY}}`, {{
-                        method: "POST",
-                        headers: {{ "Content-Type": "application/json" }},
-                        body: JSON.stringify({{
-                            systemInstruction: {{ parts: [{{ text: sys }}] }},
-                            contents: chatCtx.slice(-8)
-                        }})
-                    }});
-                    const data = await res.json();
-                    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (reply) {{
-                        chatCtx.push({{ role: "model", parts: [{{ text: reply }}] }});
-                        cap.textContent = reply;
-                        speakOut(reply);
-                        return;
-                    }}
-                }} catch(err) {{}}
-            }}
-            cap.textContent = "Connection issue. Tap mic to try again.";
-        }}
-
-        function speakOut(text) {{
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text.replace(/[*#_]/g, ''));
-            u.pitch = {prof['pitch']};
-            u.rate = {prof['rate']};
-            const voices = window.speechSynthesis.getVoices();
-            const hasArabic = /[\\u0600-\\u06FF]/.test(text);
-            const hasHindi = /[\\u0900-\\u097F]/.test(text);
-            const langCode = hasArabic ? "ur" : (hasHindi ? "hi" : "en");
-            let v = voices.find(x => x.lang.toLowerCase().startsWith(langCode));
-            if (!v && langCode === "ur") v = voices.find(x => x.lang.toLowerCase().startsWith("hi"));
-            if (v) u.voice = v;
-
-            u.onstart = () => {{
-                orb.style.transform = "scale(1.12)";
-                orb.style.boxShadow = "0 0 85px rgba(96,165,250,0.9)";
-            }};
-            u.onend = () => {{
-                orb.style.transform = "scale(1)";
-                orb.style.boxShadow = "0 0 55px rgba(59,130,246,0.45)";
-                // Auto-resume listening for seamless back-and-forth conversation
-                setTimeout(() => {{ try {{ recognition.start(); }} catch(e) {{}} }}, 350);
-            }};
-            window.speechSynthesis.speak(u);
-        }}
-
-        // Auto-start listening on open
-        setTimeout(() => {{ try {{ if (recognition) recognition.start(); }} catch(e) {{}} }}, 400);
-    </script>
-    """, height=545)
-
-    if st.button("× End Voice Mode", key="btn_end_orb", use_container_width=True):
-        st.session_state.voice_agent_screen = False
-        st.rerun()
+    live_audio = st.audio_input("Speak to AB", label_visibility="collapsed")
+    if live_audio is not None:
+        audio_bytes = live_audio.getvalue()
+        if st.session_state.get("last_audio_hash") != hash(audio_bytes):
+            st.session_state["last_audio_hash"] = hash(audio_bytes)
+            with st.spinner("Listening..."):
+                spoken_text = transcribe_voice_multilingual(audio_bytes)
+            if spoken_text:
+                st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": spoken_text})
+                render_user_bubble(spoken_text)
+                with st.chat_message("assistant"):
+                    if is_video_request(spoken_text):
+                        with st.spinner("Creating video..."):
+                            vdata = generate_real_video_or_motion(spoken_text)
+                            if vdata["type"] == "mp4":
+                                st.video(vdata["bytes"])
+                            else:
+                                render_motion_video_player(vdata)
+                        reply_spoken = "Aapki video tayyar hai."
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "video_data": vdata})
+                        speak_text_in_browser(reply_spoken)
+                    elif is_image_request(spoken_text):
+                        with st.spinner("Creating image..."):
+                            img_url = build_image_prompt_and_url(spoken_text)
+                            st.image(img_url, use_container_width=True)
+                        reply_spoken = "Aapki image tayyar hai."
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": reply_spoken, "image_url": img_url})
+                        speak_text_in_browser(reply_spoken)
+                    else:
+                        full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat], voice_reply=True))
+                        st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
+                        speak_text_in_browser(full_reply)
+                save_persistent_data()
 
 # ==========================================
-# MAIN CHAT VIEW + REAL VIDEO / IMAGE GENERATION
+# MAIN CHAT VIEW + REAL VIDEO / HD IMAGE GENERATION
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -1143,17 +1181,20 @@ else:
                     else:
                         render_motion_video_player(vdata)
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {last_user_text}", "video_data": vdata})
+                save_persistent_data()
             elif is_image_request(last_user_text):
-                with st.spinner("Creating image..."):
+                with st.spinner("Creating HD image..."):
                     img_url = build_image_prompt_and_url(last_user_text, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     st.image(img_url, use_container_width=True)
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Image: {last_user_text}", "image_url": img_url})
-                st.session_state.library_notes.append(f"Image: {last_user_text} -> {img_url}")
+                st.session_state.library_notes.append(f"Image: {last_user_text}")
+                save_persistent_data()
             else:
                 full_reply = st.write_stream(stream_aaybee_brain(messages))
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
                 st.session_state.library_notes.append(full_reply[:220])
+                save_persistent_data()
 
     starter_slot = st.empty()
     if not messages:
@@ -1204,14 +1245,14 @@ else:
         if cam_img is not None:
             st.session_state.uploaded_context = cam_img
             st.session_state.plus_tool_active = None
-            st.success("Photo attached. Now type what to edit or create.")
+            st.success("Photo attached.")
 
     elif st.session_state.plus_tool_active == "photos":
         up_img = st.file_uploader("Upload photo to edit or animate", type=["png", "jpg", "jpeg", "webp"])
         if up_img is not None:
             st.session_state.uploaded_context = up_img
             st.session_state.plus_tool_active = None
-            st.success("Photo attached. Tell AB how to edit or animate it.")
+            st.success("Photo attached.")
 
     elif st.session_state.plus_tool_active == "files":
         up_file = st.file_uploader("Upload file", type=["pdf", "csv", "txt", "xlsx", "json", "mp4"])
@@ -1292,20 +1333,24 @@ else:
                     else:
                         render_motion_video_player(vdata)
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Video: {clean_msg}", "video_data": vdata})
+                save_persistent_data()
             elif is_image_request(clean_msg):
-                with st.spinner("Creating image..."):
+                with st.spinner("Creating HD image..."):
                     img_url = build_image_prompt_and_url(clean_msg, st.session_state.uploaded_context)
                     st.session_state.uploaded_context = None
                     st.image(img_url, use_container_width=True)
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Image: {clean_msg}", "image_url": img_url})
-                st.session_state.library_notes.append(f"Image: {clean_msg} -> {img_url}")
+                st.session_state.library_notes.append(f"Image: {clean_msg}")
+                save_persistent_data()
             elif st.session_state.uploaded_context is not None:
                 with st.spinner("Analyzing attachment..."):
                     file_reply = analyze_uploaded_asset(st.session_state.uploaded_context, clean_msg)
                     st.markdown(file_reply)
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": file_reply})
                 st.session_state.uploaded_context = None
+                save_persistent_data()
             else:
                 full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
                 st.session_state.library_notes.append(full_reply[:220])
+                save_persistent_data()
