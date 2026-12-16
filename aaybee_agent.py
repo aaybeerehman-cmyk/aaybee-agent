@@ -68,8 +68,8 @@ if is_dark:
     user_pill_bg = "rgba(37, 99, 235, 0.28)"
     user_pill_border = "rgba(96, 165, 250, 0.35)"
     user_text = "#ffffff"
-    dock_bg = "rgba(24, 28, 40, 0.96)"
-    dock_border = "rgba(255, 255, 255, 0.15)"
+    dock_bg = "rgba(22, 27, 39, 0.97)"
+    dock_border = "rgba(255, 255, 255, 0.16)"
     scheme = "dark"
 else:
     bg_css = "#ffffff"
@@ -102,8 +102,10 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {{
-        visibility: hidden !important; display: none !important;
+    /* Hide Default Streamlit Chrome & "Press Enter to apply" Tooltip */
+    #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="InputInstructions"] {{
+        visibility: hidden !important;
+        display: none !important;
     }}
     header[data-testid="stHeader"] {{
         background: transparent !important;
@@ -148,65 +150,85 @@ st.markdown(f"""
     }}
 
     /* ============================================================
-       EXACT CHATGPT BOTTOM PILL DOCK (+ | INPUT | MIC | BLUE WAVE)
+       TRUE FIXED BOTTOM PILL BAR (NEVER JUMPS TO CENTER OF SCREEN)
        ============================================================ */
-    .bottom-pill-dock {{
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) {{
         position: fixed !important;
-        bottom: 14px !important;
+        bottom: 12px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
-        width: calc(100% - 28px) !important;
-        max-width: 732px !important;
+        width: calc(100% - 24px) !important;
+        max-width: 736px !important;
         background: {dock_bg} !important;
         backdrop-filter: blur(28px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
         border: 1px solid {dock_border} !important;
         border-radius: 999px !important;
-        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important;
-        padding: 4px 6px !important;
-        z-index: 9999 !important;
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35) !important;
+        padding: 4px 8px !important;
+        z-index: 99999 !important;
+        gap: 0px !important;
     }}
 
-    .bottom-pill-dock div[data-testid="stHorizontalBlock"] {{
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) > div:first-child {{
+        display: none !important;
+    }}
+
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stHorizontalBlock"] {{
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 4px !important;
         margin: 0 !important;
+        width: 100% !important;
     }}
 
-    .bottom-pill-dock div[data-testid="stColumn"] {{
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"] {{
         min-width: unset !important;
     }}
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(1) {{
-        width: 38px !important; flex: 0 0 38px !important;
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(1) {{
+        width: 36px !important; flex: 0 0 36px !important;
     }}
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(2) {{
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(2) {{
         flex: 1 1 auto !important;
     }}
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(3),
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(4),
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(5) {{
-        width: 38px !important; flex: 0 0 38px !important;
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(3),
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(4) {{
+        width: 36px !important; flex: 0 0 36px !important;
     }}
 
-    /* '+' Button Inside Left of Pill */
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(1) .stButton > button {{
-        width: 36px !important; height: 36px !important; min-height: 36px !important;
-        padding: 0 !important; border-radius: 50% !important;
-        background: transparent !important; border: none !important; box-shadow: none !important;
-        color: {text_color} !important; font-size: 22px !important; font-weight: 400 !important;
+    /* Form inside Center Column (Input + Send Arrow Side by Side) */
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] {{
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }}
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] div[data-testid="stHorizontalBlock"] {{
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 4px !important;
+    }}
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] div[data-testid="stColumn"]:nth-child(1) {{
+        flex: 1 1 auto !important;
+        width: auto !important;
+    }}
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stForm"] div[data-testid="stColumn"]:nth-child(2) {{
+        flex: 0 0 36px !important;
+        width: 36px !important;
     }}
 
-    /* Center Seamless Text Input Inside Pill (Zero Placeholder, Zero Inner Border) */
-    .bottom-pill-dock .stTextInput > div > div {{
+    /* Clean Seamless Input Inside Pill (No Border, No Placeholder) */
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) .stTextInput > div > div {{
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
     }}
-    .bottom-pill-dock .stTextInput input {{
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) .stTextInput input {{
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -215,34 +237,35 @@ st.markdown(f"""
         font-size: 15px !important;
         padding: 6px 4px !important;
     }}
-    .bottom-pill-dock .stTextInput input::placeholder {{
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) .stTextInput input::placeholder {{
         color: transparent !important;
         -webkit-text-fill-color: transparent !important;
     }}
 
-    /* Mic Icon Inside Pill */
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(3) .stButton > button {{
+    /* '+' Button & Mic Button Inside Pill */
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(1) .stButton > button,
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(3) .stButton > button {{
         width: 36px !important; height: 36px !important; min-height: 36px !important;
         padding: 0 !important; border-radius: 50% !important;
         background: transparent !important; border: none !important; box-shadow: none !important;
-        color: {text_color} !important; font-size: 16px !important;
+        color: {text_color} !important; font-size: 20px !important;
     }}
 
-    /* Blue Waveform Voice Agent Button Inside Right of Pill (Matching ChatGPT Screenshot) */
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(4) .stButton > button {{
+    /* Send Arrow Submit Button Inside Form */
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) [data-testid="stFormSubmitButton"] > button {{
+        width: 34px !important; height: 34px !important; min-height: 34px !important;
+        padding: 0 !important; border-radius: 50% !important;
+        background: {glass_bg} !important; border: 1px solid {glass_border} !important;
+        color: {text_color} !important; font-size: 14px !important;
+    }}
+
+    /* Blue Waveform Voice Agent Button Inside Right of Pill */
+    div[data-testid="stVerticalBlock"]:has(.dock-anchor) div[data-testid="stColumn"]:nth-child(4) .stButton > button {{
         width: 36px !important; height: 36px !important; min-height: 36px !important;
         padding: 0 !important; border-radius: 50% !important;
         background: #2563eb !important; border: none !important;
         box-shadow: 0 0 14px rgba(37, 99, 235, 0.45) !important;
         color: #ffffff !important; font-size: 13px !important; font-weight: 700 !important;
-    }}
-
-    /* Send Arrow Button Inside Right of Pill */
-    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(5) .stButton > button {{
-        width: 36px !important; height: 36px !important; min-height: 36px !important;
-        padding: 0 !important; border-radius: 50% !important;
-        background: {glass_bg} !important; border: 1px solid {glass_border} !important;
-        color: {text_color} !important; font-size: 15px !important; font-weight: 600 !important;
     }}
 
     /* ChatGPT Slide-Over Drawer */
@@ -852,7 +875,7 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
 
 # ==========================================
-# LIVE MULTILINGUAL VOICE AGENT SCREEN (OPENED VIA BLUE WAVEFORM SYMBOL)
+# LIVE MULTILINGUAL VOICE AGENT SCREEN
 # ==========================================
 elif st.session_state.voice_agent_screen:
     st.markdown("""
@@ -884,7 +907,7 @@ elif st.session_state.voice_agent_screen:
         st.rerun()
 
 # ==========================================
-# MAIN CHAT VIEW + EXACT CHATGPT BOTTOM PILL BAR
+# MAIN CHAT VIEW + FIXED BOTTOM PILL BAR (AUTO-CLEARS ON SEND)
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -1005,7 +1028,6 @@ else:
                 st.session_state.plus_tool_active = None
                 switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Abhi ki latest financial aur world breaking news batao.")
 
-    # Quick Dictation Mic Above Bottom Bar (When Mic Icon Tapped)
     if st.session_state.quick_mic_open:
         q_audio = st.audio_input("Speak now (Hindi / Urdu / English)", label_visibility="collapsed")
         if q_audio is not None:
@@ -1019,65 +1041,64 @@ else:
                     st.rerun()
 
     # ====================================================================
-    # EXACT CHATGPT BOTTOM PILL BAR: [ + ] [   Blank Input   ] [ 🎙 ] [ ılıl ] [ ↑ ]
+    # TRUE FIXED BOTTOM PILL DOCK (STAYS LOCKED AT BOTTOM + AUTO-CLEARS)
     # ====================================================================
-    st.markdown('<div class="bottom-pill-dock">', unsafe_allow_html=True)
-    b_plus, b_text, b_mic, b_wave, b_send = st.columns([1, 7, 1, 1, 1])
+    dock_container = st.container()
+    with dock_container:
+        st.markdown('<span class="dock-anchor"></span>', unsafe_allow_html=True)
+        b_plus, b_center, b_mic, b_wave = st.columns([1, 8, 1, 1])
 
-    with b_plus:
-        if st.button("×" if st.session_state.plus_menu_open else "+", key="dock_plus"):
-            st.session_state.plus_menu_open = not st.session_state.plus_menu_open
-            st.session_state.plus_tool_active = None
-            st.rerun()
+        with b_plus:
+            if st.button("×" if st.session_state.plus_menu_open else "+", key="dock_plus"):
+                st.session_state.plus_menu_open = not st.session_state.plus_menu_open
+                st.session_state.plus_tool_active = None
+                st.rerun()
 
-    with b_text:
-        user_input = st.text_input("msg", placeholder=" ", key="dock_input", label_visibility="collapsed")
+        with b_center:
+            with st.form(key="pill_chat_form", clear_on_submit=True):
+                f_in, f_sub = st.columns([8, 1])
+                with f_in:
+                    user_input = st.text_input("msg", placeholder=" ", label_visibility="collapsed")
+                with f_sub:
+                    submitted = st.form_submit_button("↑")
 
-    with b_mic:
-        if st.button("🎙", key="dock_mic"):
-            st.session_state.quick_mic_open = not st.session_state.quick_mic_open
-            st.rerun()
+        with b_mic:
+            if st.button("🎙", key="dock_mic"):
+                st.session_state.quick_mic_open = not st.session_state.quick_mic_open
+                st.rerun()
 
-    with b_wave:
-        if st.button("ılıl", key="dock_voice_agent"):
-            st.session_state.voice_agent_screen = True
-            st.session_state.plus_menu_open = False
-            st.rerun()
+        with b_wave:
+            if st.button("ılıl", key="dock_voice_agent"):
+                st.session_state.voice_agent_screen = True
+                st.session_state.plus_menu_open = False
+                st.rerun()
 
-    with b_send:
-        send_clicked = st.button("↑", key="dock_send")
-
-    st.markdown('</div>', unsafe_allow_html=True)
-
-    # Handle Message Submission (Enter Key or Send Arrow)
-    if (send_clicked or user_input) and user_input.strip():
+    if submitted and user_input.strip():
         clean_msg = user_input.strip()
-        if st.session_state.get("last_sent_msg") != clean_msg or send_clicked:
-            st.session_state["last_sent_msg"] = clean_msg
-            starter_slot.empty()
-            if st.session_state.active_chat == "Greeting" and not messages:
-                short_title = clean_msg[:26].strip() or "Session 1"
-                st.session_state.chats[short_title] = st.session_state.chats.pop("Greeting")
-                st.session_state.chat_meta[short_title] = st.session_state.chat_meta.pop("Greeting")
-                st.session_state.active_chat = short_title
+        starter_slot.empty()
+        if st.session_state.active_chat == "Greeting" and not messages:
+            short_title = clean_msg[:26].strip() or "Session 1"
+            st.session_state.chats[short_title] = st.session_state.chats.pop("Greeting")
+            st.session_state.chat_meta[short_title] = st.session_state.chat_meta.pop("Greeting")
+            st.session_state.active_chat = short_title
 
-            st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": clean_msg})
-            render_user_bubble(clean_msg)
+        st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": clean_msg})
+        render_user_bubble(clean_msg)
 
-            with st.chat_message("assistant"):
-                if st.session_state.uploaded_context is not None:
-                    with st.spinner("Analyzing attachment..."):
-                        file_reply = analyze_uploaded_asset(st.session_state.uploaded_context, clean_msg)
-                        st.markdown(file_reply)
-                    st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": file_reply})
-                    st.session_state.uploaded_context = None
-                elif is_image_request(clean_msg):
-                    with st.spinner("Generating visual..."):
-                        img_url = build_image_prompt_and_url(clean_msg)
-                        st.image(img_url, use_container_width=True)
-                    st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {clean_msg}", "image_url": img_url})
-                    st.session_state.library_notes.append(f"Image: {clean_msg} -> {img_url}")
-                else:
-                    full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
-                    st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
-                    st.session_state.library_notes.append(full_reply[:220])
+        with st.chat_message("assistant"):
+            if st.session_state.uploaded_context is not None:
+                with st.spinner("Analyzing attachment..."):
+                    file_reply = analyze_uploaded_asset(st.session_state.uploaded_context, clean_msg)
+                    st.markdown(file_reply)
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": file_reply})
+                st.session_state.uploaded_context = None
+            elif is_image_request(clean_msg):
+                with st.spinner("Generating visual..."):
+                    img_url = build_image_prompt_and_url(clean_msg)
+                    st.image(img_url, use_container_width=True)
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {clean_msg}", "image_url": img_url})
+                st.session_state.library_notes.append(f"Image: {clean_msg} -> {img_url}")
+            else:
+                full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
+                st.session_state.library_notes.append(full_reply[:220])
