@@ -166,7 +166,7 @@ st.markdown(f"""
     }}
     .cgpt-menu-list .stButton > button:hover {{ background: {glass_bg} !important; }}
 
-    /* Floating Pop-Up Cards (Chat Context Menu & '+' Input Menu) */
+    /* Floating Pop-Up Cards */
     .popup-card {{
         background: {popup_bg};
         backdrop-filter: blur(30px);
@@ -239,7 +239,7 @@ st.markdown(f"""
         background: transparent !important; color: {text_color} !important; -webkit-text-fill-color: {text_color} !important;
     }}
 
-    .starter-spacer {{ min-height: 44vh; }}
+    .starter-spacer {{ min-height: 48vh; }}
     .starter-rows .stButton > button {{
         background: transparent !important; border: none !important; box-shadow: none !important;
         color: {sub_text} !important; padding: 9px 6px !important; font-size: 14.5px !important;
@@ -258,14 +258,46 @@ st.markdown(f"""
         margin-bottom: 8px;
     }}
 
-    /* Bottom Floating Pill Input Bar */
+    /* ============================================================
+       '+' ICON DOCKED INSIDE LEFT SIDE OF BOTTOM CHAT BAR (CLEAN)
+       ============================================================ */
+    .embedded-plus-anchor {{
+        position: fixed !important;
+        bottom: 19px !important;
+        left: max(22px, calc(50% - 364px)) !important;
+        z-index: 100002 !important;
+        width: 36px !important;
+        height: 36px !important;
+    }}
+    .embedded-plus-anchor .stButton > button {{
+        width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: {text_color} !important;
+        font-size: 23px !important;
+        font-weight: 400 !important;
+        line-height: 1 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }}
+    .embedded-plus-anchor .stButton > button:hover {{
+        background: {glass_bg} !important;
+    }}
+
+    /* Bottom Floating Pill Input Bar (No Placeholder Text + Left Padding for '+') */
     [data-testid="stBottom"], [data-testid="stBottom"] > div {{ background: transparent !important; }}
     [data-testid="stChatInput"] {{
         background: {input_bg} !important;
         border: 1px solid {input_border} !important;
         border-radius: 999px !important;
         box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22) !important;
-        padding: 3px 8px !important;
+        padding: 3px 8px 3px 44px !important;
     }}
     [data-testid="stChatInput"]:focus-within {{
         border-color: #3b82f6 !important;
@@ -274,10 +306,10 @@ st.markdown(f"""
         background: transparent !important; border: none !important; box-shadow: none !important; outline: none !important;
     }}
     [data-testid="stChatInput"] textarea {{
-        color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; font-size: 15px !important; padding-left: 10px !important;
+        color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; font-size: 15px !important; padding-left: 6px !important;
     }}
     [data-testid="stChatInput"] textarea::placeholder {{
-        color: {sub_text} !important; -webkit-text-fill-color: {sub_text} !important;
+        color: transparent !important; -webkit-text-fill-color: transparent !important;
     }}
     [data-testid="stChatInputSubmitButton"] {{
         background: #2563eb !important;
@@ -579,7 +611,7 @@ with c_new:
         st.rerun()
 
 # ==========================================
-# CHATGPT SLIDE-OVER DRAWER WITH CHAT CONTEXT POP-UP MENU
+# CHATGPT SLIDE-OVER DRAWER
 # ==========================================
 if st.session_state.menu_open:
     st.markdown('<div class="cgpt-drawer">', unsafe_allow_html=True)
@@ -599,7 +631,6 @@ if st.session_state.menu_open:
             st.session_state.menu_open = False
             st.rerun()
 
-    # Pinned Section (System Tools + User Pinned Chats)
     st.markdown('<div class="cgpt-sec-label">Pinned</div>', unsafe_allow_html=True)
     if st.button("Live Market Pulse", key="pin_market", use_container_width=True):
         switch_to_chat("Market Pulse", "Auto Smart Router", "user", "Gold (GC=F), EUR/USD (EURUSD=X), aur Bitcoin (BTC-USD) ka live price, 24H range, aur 1H structure check karke sharp summary do.")
@@ -620,7 +651,6 @@ if st.session_state.menu_open:
                     st.session_state.chat_option_target = None if st.session_state.chat_option_target == cname else cname
                     st.rerun()
 
-    # Chats Section with ⋮ Context Pop-Up (Pin, Rename, Add to project, Archive, Lock chat, Delete)
     st.markdown('<div class="cgpt-sec-label">Chats</div>', unsafe_allow_html=True)
     for cname in list(st.session_state.chats.keys()):
         meta = st.session_state.chat_meta.get(cname, {})
@@ -641,7 +671,6 @@ if st.session_state.menu_open:
                     st.session_state.chat_option_target = None if st.session_state.chat_option_target == cname else cname
                     st.rerun()
 
-            # ChatGPT-Style Context Pop-Up Card (Matching Screenshot 2)
             if st.session_state.chat_option_target == cname:
                 st.markdown('<div class="popup-card">', unsafe_allow_html=True)
                 pin_lbl = "Unpin" if meta.get("pinned") else "Pin"
@@ -758,7 +787,7 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
 
 # ==========================================
-# MAIN CHAT VIEW + '+' POP-UP ACTION MENU
+# MAIN CHAT VIEW + EMBEDDED '+' INSIDE CHAT BAR
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -801,11 +830,10 @@ else:
                 switch_to_chat(st.session_state.active_chat, seed_role="assistant", seed_text="Text ya topic bhejein — main likh dunga ya polish kar dunga.")
             st.markdown('</div>', unsafe_allow_html=True)
 
-    # Active Mode Indicator Chips (Think Harder / File Ready)
     if st.session_state.think_harder:
         st.markdown('<div class="active-chip">Think Harder Active</div>', unsafe_allow_html=True)
 
-    # ChatGPT-Style '+' Pop-Up Menu (Camera, Photos, Video, Files, Plugins, Think harder — Matching Screenshot 3)
+    # '+' Pop-Up Card (Opens Above Bottom Bar When '+' Inside Chat Bar is Tapped)
     if st.session_state.plus_menu_open:
         st.markdown('<div class="popup-card">', unsafe_allow_html=True)
         if st.button("Camera", key="pm_cam", use_container_width=True):
@@ -835,27 +863,26 @@ else:
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    # Sub-Panels Triggered by '+' Menu Selection
     if st.session_state.plus_tool_active == "camera":
         cam_img = st.camera_input("Take a photo")
         if cam_img is not None:
             st.session_state.uploaded_context = cam_img
             st.session_state.plus_tool_active = None
-            st.success("Photo attached. Ask AB anything about it.")
+            st.success("Photo attached.")
 
     elif st.session_state.plus_tool_active == "photos":
         up_img = st.file_uploader("Upload photo", type=["png", "jpg", "jpeg", "webp"])
         if up_img is not None:
             st.session_state.uploaded_context = up_img
             st.session_state.plus_tool_active = None
-            st.success("Photo attached. Ask AB anything about it.")
+            st.success("Photo attached.")
 
     elif st.session_state.plus_tool_active == "files":
-        up_file = st.file_uploader("Upload file (PDF, CSV, TXT, Excel)", type=["pdf", "csv", "txt", "xlsx", "json"])
+        up_file = st.file_uploader("Upload file", type=["pdf", "csv", "txt", "xlsx", "json"])
         if up_file is not None:
             st.session_state.uploaded_context = up_file
             st.session_state.plus_tool_active = None
-            st.success(f"Attached: {up_file.name}. Ask AB anything about it.")
+            st.success(f"Attached: {up_file.name}")
 
     elif st.session_state.plus_tool_active == "media":
         m1, m2 = st.columns(2)
@@ -881,7 +908,6 @@ else:
                 st.session_state.plus_tool_active = None
                 switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Abhi ki latest financial aur world breaking news batao.")
 
-    # Compact Voice Panel (Opens Only When Top-Right Waveform 'ılıl' Tapped)
     if st.session_state.voice_open:
         v1, v2 = st.columns([1.4, 2])
         with v1:
@@ -898,15 +924,16 @@ else:
                         st.session_state.speak_last = True
                         st.rerun()
 
-    # '+' Button Row Right Above Pill Input (Opens Camera/Photos/Files/Plugins/Think Harder)
-    plus_col, _ = st.columns([1, 7])
-    with plus_col:
-        if st.button("+" if not st.session_state.plus_menu_open else "×", key="btn_plus_menu"):
-            st.session_state.plus_menu_open = not st.session_state.plus_menu_open
-            st.session_state.plus_tool_active = None
-            st.rerun()
+    # '+' Icon Docked Directly Inside the Left End of the Bottom Chat Box
+    st.markdown('<div class="embedded-plus-anchor">', unsafe_allow_html=True)
+    if st.button("+" if not st.session_state.plus_menu_open else "×", key="btn_plus_menu"):
+        st.session_state.plus_menu_open = not st.session_state.plus_menu_open
+        st.session_state.plus_tool_active = None
+        st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    if user_input := st.chat_input("Ask AB"):
+    # Blank Clean Pill Chat Input (No 'Ask AB' Text)
+    if user_input := st.chat_input(" "):
         starter_slot.empty()
         if st.session_state.active_chat == "Greeting" and not messages:
             short_title = user_input[:26].strip() or "Session 1"
