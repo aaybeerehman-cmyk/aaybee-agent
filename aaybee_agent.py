@@ -46,10 +46,7 @@ X_API_SECRET = st.secrets.get("X_API_SECRET", "").strip()
 X_ACCESS_TOKEN = st.secrets.get("X_ACCESS_TOKEN", "").strip()
 X_ACCESS_SECRET = st.secrets.get("X_ACCESS_SECRET", "").strip()
 
-if GEMINI_API_KEY.startswith("AQ."):
-    ai_client = genai.Client(vertexai=True, api_key=GEMINI_API_KEY)
-else:
-    ai_client = genai.Client(api_key=GEMINI_API_KEY)
+ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 # ==========================================
 # 3. AAYBEE (AB) KE TOOLS
@@ -127,7 +124,7 @@ def publish_on_x(post_text: str) -> str:
         return f"X post failed: {str(e)}"
 
 # ==========================================
-# 4. AAYBEE (AB) BRAIN WITH AUTO-FALLBACK
+# 4. AAYBEE (AB) BRAIN WITH LATEST MODELS
 # ==========================================
 
 SYSTEM_INSTRUCTION = """
@@ -152,7 +149,7 @@ def run_aaybee_brain(chat_history):
         contents.append(types.Content(role=role, parts=[types.Part.from_text(text=msg["content"])]))
 
     last_error = ""
-    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+    for model_name in ["gemini-3.8-flash", "gemini-flash-latest"]:
         try:
             response = ai_client.models.generate_content(
                 model=model_name,
