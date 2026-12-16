@@ -27,12 +27,14 @@ if "plus_menu_open" not in st.session_state:
     st.session_state.plus_menu_open = False
 if "plus_tool_active" not in st.session_state:
     st.session_state.plus_tool_active = None
-if "voice_open" not in st.session_state:
-    st.session_state.voice_open = False
+if "voice_agent_screen" not in st.session_state:
+    st.session_state.voice_agent_screen = False
+if "quick_mic_open" not in st.session_state:
+    st.session_state.quick_mic_open = False
 if "speak_last" not in st.session_state:
     st.session_state.speak_last = False
 if "voice_choice" not in st.session_state:
-    st.session_state.voice_choice = "Executive Male (Deep)"
+    st.session_state.voice_choice = "Auto Multilingual (Urdu / Hindi / English)"
 if "active_agent_mode" not in st.session_state:
     st.session_state.active_agent_mode = "Auto Smart Router"
 if "think_harder" not in st.session_state:
@@ -66,8 +68,8 @@ if is_dark:
     user_pill_bg = "rgba(37, 99, 235, 0.28)"
     user_pill_border = "rgba(96, 165, 250, 0.35)"
     user_text = "#ffffff"
-    input_bg = "rgba(24, 28, 40, 0.95)"
-    input_border = "rgba(255, 255, 255, 0.14)"
+    dock_bg = "rgba(24, 28, 40, 0.96)"
+    dock_border = "rgba(255, 255, 255, 0.15)"
     scheme = "dark"
 else:
     bg_css = "#ffffff"
@@ -80,8 +82,8 @@ else:
     user_pill_bg = "#eff6ff"
     user_pill_border = "#dbeafe"
     user_text = "#0f172a"
-    input_bg = "#f4f4f6"
-    input_border = "#e2e8f0"
+    dock_bg = "#f4f4f6"
+    dock_border = "#e2e8f0"
     scheme = "light"
 
 st.markdown(f"""
@@ -145,6 +147,104 @@ st.markdown(f"""
         font-weight: 600 !important;
     }}
 
+    /* ============================================================
+       EXACT CHATGPT BOTTOM PILL DOCK (+ | INPUT | MIC | BLUE WAVE)
+       ============================================================ */
+    .bottom-pill-dock {{
+        position: fixed !important;
+        bottom: 14px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: calc(100% - 28px) !important;
+        max-width: 732px !important;
+        background: {dock_bg} !important;
+        backdrop-filter: blur(28px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+        border: 1px solid {dock_border} !important;
+        border-radius: 999px !important;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25) !important;
+        padding: 4px 6px !important;
+        z-index: 9999 !important;
+    }}
+
+    .bottom-pill-dock div[data-testid="stHorizontalBlock"] {{
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 4px !important;
+        margin: 0 !important;
+    }}
+
+    .bottom-pill-dock div[data-testid="stColumn"] {{
+        min-width: unset !important;
+    }}
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(1) {{
+        width: 38px !important; flex: 0 0 38px !important;
+    }}
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(2) {{
+        flex: 1 1 auto !important;
+    }}
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(3),
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(4),
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(5) {{
+        width: 38px !important; flex: 0 0 38px !important;
+    }}
+
+    /* '+' Button Inside Left of Pill */
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(1) .stButton > button {{
+        width: 36px !important; height: 36px !important; min-height: 36px !important;
+        padding: 0 !important; border-radius: 50% !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+        color: {text_color} !important; font-size: 22px !important; font-weight: 400 !important;
+    }}
+
+    /* Center Seamless Text Input Inside Pill (Zero Placeholder, Zero Inner Border) */
+    .bottom-pill-dock .stTextInput > div > div {{
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }}
+    .bottom-pill-dock .stTextInput input {{
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+        font-size: 15px !important;
+        padding: 6px 4px !important;
+    }}
+    .bottom-pill-dock .stTextInput input::placeholder {{
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+    }}
+
+    /* Mic Icon Inside Pill */
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(3) .stButton > button {{
+        width: 36px !important; height: 36px !important; min-height: 36px !important;
+        padding: 0 !important; border-radius: 50% !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+        color: {text_color} !important; font-size: 16px !important;
+    }}
+
+    /* Blue Waveform Voice Agent Button Inside Right of Pill (Matching ChatGPT Screenshot) */
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(4) .stButton > button {{
+        width: 36px !important; height: 36px !important; min-height: 36px !important;
+        padding: 0 !important; border-radius: 50% !important;
+        background: #2563eb !important; border: none !important;
+        box-shadow: 0 0 14px rgba(37, 99, 235, 0.45) !important;
+        color: #ffffff !important; font-size: 13px !important; font-weight: 700 !important;
+    }}
+
+    /* Send Arrow Button Inside Right of Pill */
+    .bottom-pill-dock div[data-testid="stColumn"]:nth-child(5) .stButton > button {{
+        width: 36px !important; height: 36px !important; min-height: 36px !important;
+        padding: 0 !important; border-radius: 50% !important;
+        background: {glass_bg} !important; border: 1px solid {glass_border} !important;
+        color: {text_color} !important; font-size: 15px !important; font-weight: 600 !important;
+    }}
+
     /* ChatGPT Slide-Over Drawer */
     .cgpt-drawer {{
         background: {drawer_bg};
@@ -190,8 +290,23 @@ st.markdown(f"""
         justify-content: flex-start !important;
         width: 100% !important;
     }}
-    .popup-card .stButton > button:hover {{
-        background: {glass_bg} !important;
+
+    /* Full-Screen Multilingual Voice Agent Orb Card */
+    .voice-agent-stage {{
+        background: radial-gradient(circle at 50% 35%, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.08) 55%, transparent 80%);
+        border: 1px solid {glass_border};
+        border-radius: 28px;
+        padding: 28px 20px;
+        text-align: center;
+        margin: 12px 0 18px 0;
+    }}
+    .voice-orb {{
+        width: 110px;
+        height: 110px;
+        margin: 0 auto 16px auto;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 60%, #1e3a8a 100%);
+        box-shadow: 0 0 40px rgba(37, 99, 235, 0.65), inset 0 2px 12px rgba(255, 255, 255, 0.45);
     }}
 
     .ar-badge {{
@@ -225,7 +340,6 @@ st.markdown(f"""
         padding: 10px 18px; border-radius: 22px; max-width: 82%; font-size: 15px; line-height: 1.5;
     }}
 
-    /* General Buttons & Inputs */
     .stButton > button {{
         background: {glass_bg} !important; border: 1px solid {glass_border} !important;
         color: {text_color} !important; border-radius: 16px !important;
@@ -257,64 +371,6 @@ st.markdown(f"""
         border-radius: 999px;
         margin-bottom: 8px;
     }}
-
-    /* ============================================================
-       '+' ICON DOCKED INSIDE LEFT SIDE OF BOTTOM CHAT BAR (CLEAN)
-       ============================================================ */
-    .embedded-plus-anchor {{
-        position: fixed !important;
-        bottom: 19px !important;
-        left: max(22px, calc(50% - 364px)) !important;
-        z-index: 100002 !important;
-        width: 36px !important;
-        height: 36px !important;
-    }}
-    .embedded-plus-anchor .stButton > button {{
-        width: 36px !important;
-        height: 36px !important;
-        min-height: 36px !important;
-        padding: 0 !important;
-        border-radius: 50% !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        color: {text_color} !important;
-        font-size: 23px !important;
-        font-weight: 400 !important;
-        line-height: 1 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }}
-    .embedded-plus-anchor .stButton > button:hover {{
-        background: {glass_bg} !important;
-    }}
-
-    /* Bottom Floating Pill Input Bar (No Placeholder Text + Left Padding for '+') */
-    [data-testid="stBottom"], [data-testid="stBottom"] > div {{ background: transparent !important; }}
-    [data-testid="stChatInput"] {{
-        background: {input_bg} !important;
-        border: 1px solid {input_border} !important;
-        border-radius: 999px !important;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22) !important;
-        padding: 3px 8px 3px 44px !important;
-    }}
-    [data-testid="stChatInput"]:focus-within {{
-        border-color: #3b82f6 !important;
-    }}
-    [data-testid="stChatInput"] div, [data-testid="stChatInput"] textarea {{
-        background: transparent !important; border: none !important; box-shadow: none !important; outline: none !important;
-    }}
-    [data-testid="stChatInput"] textarea {{
-        color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; font-size: 15px !important; padding-left: 6px !important;
-    }}
-    [data-testid="stChatInput"] textarea::placeholder {{
-        color: transparent !important; -webkit-text-fill-color: transparent !important;
-    }}
-    [data-testid="stChatInputSubmitButton"] {{
-        background: #2563eb !important;
-        border: none !important; border-radius: 50% !important; color: #ffffff !important;
-    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -329,7 +385,6 @@ def get_ai_client(key):
     return genai.Client(api_key=key, http_options={"api_version": "v1beta"})
 
 ai_client = get_ai_client(GEMINI_API_KEY)
-messages = st.session_state.chats[st.session_state.active_chat]
 
 # ==========================================
 # ALL SPECIALIZED AGENTS
@@ -458,7 +513,7 @@ def needs_live_tools(text: str) -> bool:
     t = text.lower()
     return any(k in t for k in keywords)
 
-def stream_aaybee_brain(chat_history):
+def stream_aaybee_brain(chat_history, voice_reply=False):
     if not GEMINI_API_KEY:
         yield "GEMINI_API_KEY missing in Secrets."
         return
@@ -466,7 +521,9 @@ def stream_aaybee_brain(chat_history):
     last_msg = chat_history[-1]["content"] if chat_history else ""
     routed_agent = auto_detect_agent(last_msg)
     agent_instruction = AGENT_PROFILES.get(routed_agent, "")
-    sys_prompt = f"Tumhara naam Aaybee (AB) hai. Active Agent: {routed_agent}. {agent_instruction} Tone: {st.session_state.custom_persona}. Strict Rule: Kabhi emoji use mat karo. Instant, crisp, aur executive jawab do."
+    lang_rule = "User jis zuban mein baat kare (Urdu, Hindi, English, Arabic, ya Roman Urdu) bilkul usi zuban aur natural lehje mein jawab do."
+    voice_rule = "Voice conversation mode active: 2 se 3 crisp, natural spoken sentences mein jawab do taake sunne mein achha lage." if voice_reply else ""
+    sys_prompt = f"Tumhara naam Aaybee (AB) hai. Active Agent: {routed_agent}. {agent_instruction} {lang_rule} {voice_rule} Tone: {st.session_state.custom_persona}. Strict Rule: Kabhi emoji use mat karo."
     active_tools = [search_the_world, get_market_setup, get_breaking_financial_news, publish_on_x] if needs_live_tools(last_msg) else None
 
     fast_models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
@@ -514,20 +571,27 @@ def analyze_uploaded_asset(file_obj, user_prompt: str) -> str:
     return "File analyze nahi ho saki. Dobara koshish karein."
 
 # ==========================================
-# VOICE ENGINE
+# MULTILINGUAL VOICE ENGINE (HINDI / URDU / ENGLISH / ARABIC)
 # ==========================================
 VOICE_PROFILES = {
-    "Executive Male (Deep)": {"pitch": "0.88", "rate": "0.98", "gender": "male", "lang": "en-US"},
-    "Natural Male (Crisp)": {"pitch": "1.02", "rate": "1.04", "gender": "male", "lang": "en-GB"},
-    "Soft Female (Clear)": {"pitch": "1.12", "rate": "1.00", "gender": "female", "lang": "en-US"},
-    "Expressive Female (Warm)": {"pitch": "1.18", "rate": "1.03", "gender": "female", "lang": "en-GB"},
-    "Urdu / Arabic Voice": {"pitch": "1.00", "rate": "0.96", "gender": "any", "lang": "ur-PK"}
+    "Auto Multilingual (Urdu / Hindi / English)": {"pitch": "1.00", "rate": "0.98", "gender": "any", "lang": "auto"},
+    "Executive Male (Deep English)": {"pitch": "0.88", "rate": "0.98", "gender": "male", "lang": "en-US"},
+    "Soft Female (Clear English)": {"pitch": "1.12", "rate": "1.00", "gender": "female", "lang": "en-US"},
+    "Hindi Voice (Natural)": {"pitch": "1.02", "rate": "0.98", "gender": "any", "lang": "hi-IN"},
+    "Urdu Voice (Natural)": {"pitch": "1.00", "rate": "0.96", "gender": "any", "lang": "ur-PK"},
+    "Arabic Voice (Gulf)": {"pitch": "0.96", "rate": "0.98", "gender": "any", "lang": "ar-SA"}
 }
 
-def transcribe_voice(audio_bytes):
+def transcribe_voice_multilingual(audio_bytes):
     for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]:
         try:
-            res = ai_client.models.generate_content(model=model_name, contents=["Transcribe this audio accurately in the exact language spoken. Return only spoken text.", types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav")])
+            res = ai_client.models.generate_content(
+                model=model_name,
+                contents=[
+                    "Listen carefully and transcribe this audio accurately in the exact language spoken (Urdu, Hindi, English, Arabic, or Roman Urdu). Return only the spoken words, nothing else.",
+                    types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav")
+                ]
+            )
             if res.text:
                 return res.text.strip()
         except Exception:
@@ -535,8 +599,12 @@ def transcribe_voice(audio_bytes):
     return ""
 
 def speak_text_in_browser(text):
-    clean = text.replace('"', "'").replace("\n", " ").replace("*", "").replace("#", "")[:600]
-    prof = VOICE_PROFILES.get(st.session_state.voice_choice, VOICE_PROFILES["Executive Male (Deep)"])
+    clean = text.replace('"', "'").replace("\n", " ").replace("*", "").replace("#", "")[:650]
+    prof = VOICE_PROFILES.get(st.session_state.voice_choice, VOICE_PROFILES["Auto Multilingual (Urdu / Hindi / English)"])
+    has_arabic_script = any('\u0600' <= ch <= '\u06FF' for ch in clean)
+    has_hindi_script = any('\u0900' <= ch <= '\u097F' for ch in clean)
+    detected_lang = "ur" if has_arabic_script else ("hi" if has_hindi_script else ("en" if prof["lang"] == "auto" else prof["lang"][:2]))
+
     components.html(f"""
     <script>
         window.speechSynthesis.cancel();
@@ -545,10 +613,11 @@ def speak_text_in_browser(text):
             const u = new SpeechSynthesisUtterance("{clean}");
             u.pitch = {prof['pitch']};
             u.rate = {prof['rate']};
-            const targetLang = "{prof['lang']}";
+            const langPrefix = "{detected_lang}";
             const gender = "{prof['gender']}";
-            let picked = voices.find(v => v.lang.startsWith(targetLang.slice(0,2)) && (gender === "any" || (gender === "female" ? /female|samantha|zira|victoria|google uk english female/i.test(v.name) : /male|daniel|david|alex|google uk english male/i.test(v.name))));
-            if (!picked) picked = voices.find(v => v.lang.startsWith(targetLang.slice(0,2)));
+            let picked = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix) && (gender === "any" || (gender === "female" ? /female|samantha|zira|victoria|google uk english female/i.test(v.name) : /male|daniel|david|alex|google uk english male/i.test(v.name))));
+            if (!picked && langPrefix === "ur") picked = voices.find(v => v.lang.toLowerCase().startsWith("hi") || v.lang.toLowerCase().startsWith("ar"));
+            if (!picked) picked = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
             if (picked) u.voice = picked;
             window.speechSynthesis.speak(u);
         }}
@@ -566,9 +635,6 @@ def toggle_menu():
 
 def toggle_theme():
     st.session_state.theme_mode = "light" if st.session_state.theme_mode == "dark" else "dark"
-
-def toggle_voice():
-    st.session_state.voice_open = not st.session_state.voice_open
 
 def switch_to_chat(title, agent_mode=None, seed_role=None, seed_text=None):
     st.session_state.active_view = "chat"
@@ -591,13 +657,11 @@ def render_user_bubble(text):
 # ==========================================
 # TOP HEADER
 # ==========================================
-c_left, c_spacer, c_theme, c_voice, c_new = st.columns([1, 5, 1, 1, 1])
+c_left, c_spacer, c_theme, c_new = st.columns([1, 6, 1, 1])
 with c_left:
     st.button("×" if st.session_state.menu_open else "=", key="btn_menu", on_click=toggle_menu)
 with c_theme:
     st.button("◐", key="btn_theme", on_click=toggle_theme)
-with c_voice:
-    st.button("ılıl", key="btn_voice_top", on_click=toggle_voice)
 with c_new:
     if st.button("✎", key="btn_quick_new"):
         new_name = f"Session {len(st.session_state.chats) + 1}"
@@ -608,6 +672,7 @@ with c_new:
         st.session_state.think_harder = False
         st.session_state.active_view = "chat"
         st.session_state.menu_open = False
+        st.session_state.voice_agent_screen = False
         st.rerun()
 
 # ==========================================
@@ -787,7 +852,39 @@ elif st.session_state.active_view == "explore":
             switch_to_chat(title, agent_mode=title, seed_role="assistant", seed_text=f"{title} connected. Apna prompt dein.")
 
 # ==========================================
-# MAIN CHAT VIEW + EMBEDDED '+' INSIDE CHAT BAR
+# LIVE MULTILINGUAL VOICE AGENT SCREEN (OPENED VIA BLUE WAVEFORM SYMBOL)
+# ==========================================
+elif st.session_state.voice_agent_screen:
+    st.markdown("""
+    <div class="voice-agent-stage">
+        <div class="voice-orb"></div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:4px;">AB Live Voice Agent</div>
+        <div style="font-size:13px;opacity:0.75;">Speak in Urdu, Hindi, English, or Arabic — AB understands and replies in your language.</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.session_state.voice_choice = st.selectbox("Voice Accent", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice))
+    live_audio = st.audio_input("Tap mic to speak to AB", label_visibility="collapsed")
+    if live_audio is not None:
+        audio_bytes = live_audio.getvalue()
+        if st.session_state.get("last_audio_hash") != hash(audio_bytes):
+            st.session_state["last_audio_hash"] = hash(audio_bytes)
+            with st.spinner("Listening..."):
+                spoken_text = transcribe_voice_multilingual(audio_bytes)
+            if spoken_text:
+                st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": spoken_text})
+                render_user_bubble(spoken_text)
+                with st.chat_message("assistant"):
+                    full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat], voice_reply=True))
+                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
+                speak_text_in_browser(full_reply)
+
+    if st.button("End Voice Session", use_container_width=True):
+        st.session_state.voice_agent_screen = False
+        st.rerun()
+
+# ==========================================
+# MAIN CHAT VIEW + EXACT CHATGPT BOTTOM PILL BAR
 # ==========================================
 else:
     messages = st.session_state.chats[st.session_state.active_chat]
@@ -812,7 +909,7 @@ else:
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {last_user_text}", "image_url": img_url})
                 st.session_state.library_notes.append(f"Image: {last_user_text} -> {img_url}")
             else:
-                full_reply = st.write_stream(stream_aaybee_brain(messages))
+                full_reply = st.write_stream(stream_aaybee_brain(messages, voice_reply=st.session_state.speak_last))
                 st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
                 st.session_state.library_notes.append(full_reply[:220])
                 if st.session_state.speak_last:
@@ -833,7 +930,7 @@ else:
     if st.session_state.think_harder:
         st.markdown('<div class="active-chip">Think Harder Active</div>', unsafe_allow_html=True)
 
-    # '+' Pop-Up Card (Opens Above Bottom Bar When '+' Inside Chat Bar is Tapped)
+    # '+' Pop-Up Card (Camera, Photos, Create Image/Video, Files, Plugins, Think harder)
     if st.session_state.plus_menu_open:
         st.markdown('<div class="popup-card">', unsafe_allow_html=True)
         if st.button("Camera", key="pm_cam", use_container_width=True):
@@ -908,56 +1005,79 @@ else:
                 st.session_state.plus_tool_active = None
                 switch_to_chat(st.session_state.active_chat, "Auto Smart Router", "user", "Abhi ki latest financial aur world breaking news batao.")
 
-    if st.session_state.voice_open:
-        v1, v2 = st.columns([1.4, 2])
-        with v1:
-            st.session_state.voice_choice = st.selectbox("Voice", list(VOICE_PROFILES.keys()), index=list(VOICE_PROFILES.keys()).index(st.session_state.voice_choice), label_visibility="collapsed")
-        with v2:
-            audio_val = st.audio_input("Speak", label_visibility="collapsed")
-            if audio_val is not None:
-                audio_bytes = audio_val.getvalue()
-                if st.session_state.get("last_audio_hash") != hash(audio_bytes):
-                    st.session_state["last_audio_hash"] = hash(audio_bytes)
-                    spoken_text = transcribe_voice(audio_bytes)
-                    if spoken_text:
-                        st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": spoken_text})
-                        st.session_state.speak_last = True
-                        st.rerun()
+    # Quick Dictation Mic Above Bottom Bar (When Mic Icon Tapped)
+    if st.session_state.quick_mic_open:
+        q_audio = st.audio_input("Speak now (Hindi / Urdu / English)", label_visibility="collapsed")
+        if q_audio is not None:
+            audio_bytes = q_audio.getvalue()
+            if st.session_state.get("last_audio_hash") != hash(audio_bytes):
+                st.session_state["last_audio_hash"] = hash(audio_bytes)
+                spoken_text = transcribe_voice_multilingual(audio_bytes)
+                if spoken_text:
+                    st.session_state.quick_mic_open = False
+                    st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": spoken_text})
+                    st.rerun()
 
-    # '+' Icon Docked Directly Inside the Left End of the Bottom Chat Box
-    st.markdown('<div class="embedded-plus-anchor">', unsafe_allow_html=True)
-    if st.button("+" if not st.session_state.plus_menu_open else "×", key="btn_plus_menu"):
-        st.session_state.plus_menu_open = not st.session_state.plus_menu_open
-        st.session_state.plus_tool_active = None
-        st.rerun()
+    # ====================================================================
+    # EXACT CHATGPT BOTTOM PILL BAR: [ + ] [   Blank Input   ] [ 🎙 ] [ ılıl ] [ ↑ ]
+    # ====================================================================
+    st.markdown('<div class="bottom-pill-dock">', unsafe_allow_html=True)
+    b_plus, b_text, b_mic, b_wave, b_send = st.columns([1, 7, 1, 1, 1])
+
+    with b_plus:
+        if st.button("×" if st.session_state.plus_menu_open else "+", key="dock_plus"):
+            st.session_state.plus_menu_open = not st.session_state.plus_menu_open
+            st.session_state.plus_tool_active = None
+            st.rerun()
+
+    with b_text:
+        user_input = st.text_input("msg", placeholder=" ", key="dock_input", label_visibility="collapsed")
+
+    with b_mic:
+        if st.button("🎙", key="dock_mic"):
+            st.session_state.quick_mic_open = not st.session_state.quick_mic_open
+            st.rerun()
+
+    with b_wave:
+        if st.button("ılıl", key="dock_voice_agent"):
+            st.session_state.voice_agent_screen = True
+            st.session_state.plus_menu_open = False
+            st.rerun()
+
+    with b_send:
+        send_clicked = st.button("↑", key="dock_send")
+
     st.markdown('</div>', unsafe_allow_html=True)
 
-    # Blank Clean Pill Chat Input (No 'Ask AB' Text)
-    if user_input := st.chat_input(" "):
-        starter_slot.empty()
-        if st.session_state.active_chat == "Greeting" and not messages:
-            short_title = user_input[:26].strip() or "Session 1"
-            st.session_state.chats[short_title] = st.session_state.chats.pop("Greeting")
-            st.session_state.chat_meta[short_title] = st.session_state.chat_meta.pop("Greeting")
-            st.session_state.active_chat = short_title
+    # Handle Message Submission (Enter Key or Send Arrow)
+    if (send_clicked or user_input) and user_input.strip():
+        clean_msg = user_input.strip()
+        if st.session_state.get("last_sent_msg") != clean_msg or send_clicked:
+            st.session_state["last_sent_msg"] = clean_msg
+            starter_slot.empty()
+            if st.session_state.active_chat == "Greeting" and not messages:
+                short_title = clean_msg[:26].strip() or "Session 1"
+                st.session_state.chats[short_title] = st.session_state.chats.pop("Greeting")
+                st.session_state.chat_meta[short_title] = st.session_state.chat_meta.pop("Greeting")
+                st.session_state.active_chat = short_title
 
-        st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": user_input})
-        render_user_bubble(user_input)
+            st.session_state.chats[st.session_state.active_chat].append({"role": "user", "content": clean_msg})
+            render_user_bubble(clean_msg)
 
-        with st.chat_message("assistant"):
-            if st.session_state.uploaded_context is not None:
-                with st.spinner("Analyzing attachment..."):
-                    file_reply = analyze_uploaded_asset(st.session_state.uploaded_context, user_input)
-                    st.markdown(file_reply)
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": file_reply})
-                st.session_state.uploaded_context = None
-            elif is_image_request(user_input):
-                with st.spinner("Generating visual..."):
-                    img_url = build_image_prompt_and_url(user_input)
-                    st.image(img_url, use_container_width=True)
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {user_input}", "image_url": img_url})
-                st.session_state.library_notes.append(f"Image: {user_input} -> {img_url}")
-            else:
-                full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
-                st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
-                st.session_state.library_notes.append(full_reply[:220])
+            with st.chat_message("assistant"):
+                if st.session_state.uploaded_context is not None:
+                    with st.spinner("Analyzing attachment..."):
+                        file_reply = analyze_uploaded_asset(st.session_state.uploaded_context, clean_msg)
+                        st.markdown(file_reply)
+                    st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": file_reply})
+                    st.session_state.uploaded_context = None
+                elif is_image_request(clean_msg):
+                    with st.spinner("Generating visual..."):
+                        img_url = build_image_prompt_and_url(clean_msg)
+                        st.image(img_url, use_container_width=True)
+                    st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": f"Generated image: {clean_msg}", "image_url": img_url})
+                    st.session_state.library_notes.append(f"Image: {clean_msg} -> {img_url}")
+                else:
+                    full_reply = st.write_stream(stream_aaybee_brain(st.session_state.chats[st.session_state.active_chat]))
+                    st.session_state.chats[st.session_state.active_chat].append({"role": "assistant", "content": full_reply})
+                    st.session_state.library_notes.append(full_reply[:220])
