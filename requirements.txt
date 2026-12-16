@@ -1,7 +1,7 @@
 streamlit
 google-genai
-yfinance
+openai
 feedparser
+yfinance
 tweepy
 duckduckgo-search
-pandas
