@@ -1,0 +1,7 @@
+streamlit
+google-genai
+yfinance
+feedparser
+tweepy
+duckduckgo-search
+pandas
