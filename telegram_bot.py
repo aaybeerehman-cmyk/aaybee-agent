@@ -73,7 +73,6 @@ def generate_chart_and_stats(symbol: str = "GC=F", label: str = "Gold"):
         ema_50 = round(df["EMA50"].iloc[-1], 4)
         bias = "Bullish" if price > ema_20 > ema_50 else ("Bearish" if price < ema_20 < ema_50 else "Ranging")
 
-        # Dark aesthetic chart with orange EMA20 highlight
         plt.style.use("dark_background")
         fig, ax = plt.subplots(figsize=(8, 4.5), dpi=130)
         fig.patch.set_facecolor("#0f172a")
@@ -119,18 +118,15 @@ def get_breaking_financial_news() -> str:
 # FORMATTING (Important Text Highlighting)
 # ==========================================
 def format_highlighted_html(text: str) -> str:
-    # Escape HTML special chars first
     safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    # Convert **bold** into bold + highlighted style
     safe = re.sub(r"\*\*(.+?)\*\*", r"<b><code>\1</code></b>", safe)
-    # Convert *italic*
     safe = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<i>\1</i>", safe)
     return safe[:4000]
 
 def make_voice_note(text: str):
     try:
         clean = re.sub(r"[*_`#<>]", "", text)
-        clean = clean[:450]  # Fast voice note generation
+        clean = clean[:450]
         buf = io.BytesIO()
         tts = gTTS(text=clean, lang="en" if all(ord(c) < 128 for c in clean[:40]) else "ur")
         tts.write_to_fp(buf)
@@ -140,7 +136,7 @@ def make_voice_note(text: str):
         return None
 
 # ==========================================
-# GEMINI BRAIN (Stable Active Models)
+# GEMINI BRAIN (Updated Models)
 # ==========================================
 def ask_aaybee(user_id: int, prompt: str) -> str:
     hist = user_histories.setdefault(user_id, [])
@@ -152,7 +148,7 @@ def ask_aaybee(user_id: int, prompt: str) -> str:
         "Important points, price levels, bias, ya key words ko **double asterisks** mein likho taake wo highlight hon. "
         "Default location context Riyadh, Saudi Arabia hai. Crisp aur direct jawab do."
     )
-    models = ["gemini-2.5-flash", "gemini-2.0-flash"]
+    models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     last_err = ""
     for m in models:
         try:
@@ -237,7 +233,6 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_smart_reply(update, uid, f"**Live Market Pulse**\n\n{g}\n\n{e}\n\n{b}")
         return
 
-    # Auto chart detection for trading queries
     sym, label = detect_symbol(text)
     if text == "Gold Chart & Analysis" or (sym and any(w in t_low for w in ["chart", "trade", "analysis", "buy", "sell", "setup", "price", "news", "gold", "btc", "eur"])):
         sym = sym or "GC=F"
@@ -269,7 +264,7 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     try:
         res = ai_client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.8-flash",
             contents=[
                 "Transcribe this voice note in the exact language spoken (Urdu, Hindi, English, Arabic, or Roman Urdu). Return ONLY the spoken text.",
                 types.Part.from_bytes(data=bytes(audio_bytes), mime_type="audio/ogg")
@@ -293,7 +288,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     try:
         res = ai_client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.8-flash",
             contents=[caption, types.Part.from_bytes(data=bytes(img_bytes), mime_type="image/jpeg")]
         )
         await send_smart_reply(update, uid, res.text or "Done.")
