@@ -1,4 +1,4 @@
-streamlit
+python-telegram-bot
 google-genai
 openai
 feedparser
