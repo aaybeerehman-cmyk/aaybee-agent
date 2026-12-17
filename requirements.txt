@@ -1,7 +1,7 @@
 python-telegram-bot
 google-genai
-openai
 feedparser
 yfinance
-tweepy
 duckduckgo-search
+matplotlib
+gTTS
