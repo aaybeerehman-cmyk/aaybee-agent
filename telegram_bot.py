@@ -164,7 +164,7 @@ def get_quick_stats(symbol: str, label: str) -> str:
         ema_20 = round(df["Close"].ewm(span=20).mean().iloc[-1], 2)
         ema_50 = round(df["Close"].ewm(span=50).mean().iloc[-1], 2)
         bias = "BULLISH" if price > ema_20 > ema_50 else ("BEARISH" if price < ema_20 < ema_50 else "RANGING")
-        return f"<b>{label}</b>\n<code>Price: {price} | 24H: {low_24}–{high_24} | {bias}</code>"
+        return f"🔸 <b><code>{label}</code></b>\n<code>Price: {price} | 24H: {low_24}–{high_24} | {bias}</code>"
     except Exception:
         return f"<b>{label}</b> — Fetch error"
 
@@ -211,22 +211,41 @@ def generate_chart_and_stats(symbol: str = "GC=F", label: str = "GOLD (XAU/USD)"
         return None, f"Chart error: {str(e)}"
 
 # ==========================================
-# PREMIUM TYPOGRAPHY FORMATTER
+# PREMIUM TYPOGRAPHY (Orange-Accented Highlights)
 # ==========================================
 def format_premium_html(text: str, header: str = "") -> str:
     safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    # Convert markdown headings/bold to clean executive HTML
+
+    # 1. Convert ### Headings into clean orange-accented highlighted headers
+    safe = re.sub(
+        r"(?m)^#{1,4}\s+(.+)$",
+        r"\n🔸 <b><code>\1</code></b>\n<code>──────────────────</code>",
+        safe
+    )
+
+    # 2. Convert **important points** into highlighted code-pill style
     safe = re.sub(r"\*\*(.+?)\*\*", r"<b><code>\1</code></b>", safe)
+
+    # 3. Convert remaining *italic* text
     safe = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<i>\1</i>", safe)
-    # Clean bullets
-    safe = re.sub(r"(?m)^[-•]\s+", "▸ ", safe)
+
+    # 4. Convert markdown bullets (* or -) into clean minimal pointers
+    safe = re.sub(r"(?m)^[\*\-]\s+", "▸ ", safe)
+
+    # 5. Clean up any stray markdown symbols
+    safe = safe.replace("### ", "").replace("## ", "")
+
     if header:
-        return f"<b>{header.upper()}</b>\n<code>━━━━━━━━━━━━━━━━━━</code>\n{safe}"[:4000]
+        return (
+            f"🔸 <b><code>{header.upper()}</code></b>\n"
+            f"<code>━━━━━━━━━━━━━━━━━━</code>\n"
+            f"{safe}"
+        )[:4000]
     return safe[:4000]
 
 def make_voice_note(text: str):
     try:
-        clean = re.sub(r"[*_`#<>━▸]", "", text)[:350]
+        clean = re.sub(r"[*_`#<>━─▸🔸]", "", text)[:350]
         buf = io.BytesIO()
         tts = gTTS(text=clean, lang="en" if all(ord(c) < 128 for c in clean[:40]) else "ur")
         tts.write_to_fp(buf)
@@ -243,8 +262,8 @@ def ask_aaybee(user_id: int, prompt: str, extra_context: str = "", task_type: st
     sys_prompt = (
         f"Tumhara naam Aaybee (AB) hai — aik premium executive personal agent. Mode: {mode}. "
         "User jis zuban mein baat kare (Roman Urdu, Urdu, English, Hindi, Arabic) bilkul usi zuban mein crisp, refined aur professional jawab do. "
-        "Important numbers, levels, aur bias ko **double asterisks** mein likho. Short bullet points use karo. "
-        "Default location context Riyadh, Saudi Arabia (GMT+3) hai."
+        "Important numbers, levels, aur bias ko **double asterisks** mein likho, aur section titles ko ### Heading ke format mein. "
+        "Short bullet points use karo. Default location context Riyadh, Saudi Arabia (GMT+3) hai."
     )
     cfg = types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.45)
     reply, used_model, err = generate_with_router(hist[-8:], task_type=task_type, config=cfg)
@@ -252,7 +271,7 @@ def ask_aaybee(user_id: int, prompt: str, extra_context: str = "", task_type: st
         hist.append(types.Content(role="model", parts=[types.Part.from_text(text=reply)]))
         return reply
     if "429" in err or "RESOURCE_EXHAUSTED" in err:
-        return f"<b>DAILY LIMIT REACHED</b>\nAI free quota khatam ho gaya hai.\n\n{extra_context[:500]}"
+        return f"🔸 <b><code>DAILY LIMIT REACHED</code></b>\nAI free quota khatam ho gaya hai.\n\n{extra_context[:500]}"
     return f"System Error: {err[:250]}"
 
 async def send_premium_reply(update: Update, uid: int, raw_text: str, header: str = ""):
@@ -285,18 +304,17 @@ async def proactive_agent_loop(app):
                 if now.hour == 8 and 30 <= now.minute <= 35 and LAST_BRIEFING_DATE != today_str:
                     LAST_BRIEFING_DATE = today_str
                     events = await asyncio.to_thread(fetch_forex_factory_today)
-                    geo_news = await asyncio.to_thread(web_search, "gold war geopolitics breaking news today", 4)
                     gold_stat = await asyncio.to_thread(get_quick_stats, "GC=F", "GOLD")
 
                     ev_lines = "\n".join(
-                        [f"▸ <b>{e['time_str']}</b> | {e['impact']} — {e['title']} (Fcst: {e['forecast']})" for e in events]
+                        [f"▸ <b><code>{e['time_str']}</code></b> | {e['impact']} — {e['title']} (Fcst: {e['forecast']})" for e in events]
                     ) if events else "▸ Aaj koi major High/Medium USD news scheduled nahi hai."
 
                     brief_msg = (
-                        f"<b>MORNING BRIEFING — {today_str}</b>\n"
+                        f"🔸 <b><code>MORNING BRIEFING — {today_str}</code></b>\n"
                         f"<code>━━━━━━━━━━━━━━━━━━</code>\n"
                         f"{gold_stat}\n\n"
-                        f"<b>FOREX FACTORY (USD — RIYADH TIME)</b>\n{ev_lines}\n\n"
+                        f"🔸 <b><code>FOREX FACTORY (USD — RIYADH TIME)</code></b>\n{ev_lines}\n\n"
                         f"<blockquote>Check <b>War &amp; Geo Impact</b> button for deep Gold bias analysis.</blockquote>"
                     )
                     for chat_id in list(SUBSCRIBERS):
@@ -315,7 +333,7 @@ async def proactive_agent_loop(app):
                     if 25 <= diff_min <= 35 and alert_key not in SENT_ALERTS:
                         SENT_ALERTS.add(alert_key)
                         alert_msg = (
-                            f"<b>NEWS ALERT — 30 MIN LEFT</b>\n"
+                            f"🔸 <b><code>NEWS ALERT — 30 MIN LEFT</code></b>\n"
                             f"<code>━━━━━━━━━━━━━━━━━━</code>\n"
                             f"<b>Event:</b> {e['title']}\n"
                             f"<b>Time:</b> <code>{e['time_str']} (Riyadh)</code>\n"
@@ -329,7 +347,7 @@ async def proactive_agent_loop(app):
                                 pass
         except Exception:
             pass
-        await asyncio.sleep(60)  # Check every minute
+        await asyncio.sleep(60)
 
 # ==========================================
 # TELEGRAM HANDLERS
@@ -341,7 +359,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_voice_reply.setdefault(uid, False)
 
     welcome = (
-        "<b>AAYBEE (AB) — EXECUTIVE AGENT ONLINE</b>\n"
+        "🔸 <b><code>AAYBEE (AB) — EXECUTIVE AGENT ONLINE</code></b>\n"
         "<code>━━━━━━━━━━━━━━━━━━</code>\n"
         "▸ <b>Auto Morning Briefing:</b> Roz <code>08:30 AM</code> (Riyadh)\n"
         "▸ <b>Forex Factory Alerts:</b> High-Impact news se <code>30 min</code> pehle\n"
@@ -364,13 +382,13 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     if text == "Deep Think Mode":
         user_modes[uid] = "Deep Think" if user_modes.get(uid) != "Deep Think" else "Executive Co-Pilot"
-        await update.message.reply_text(f"<b>Active Mode:</b> <code>{user_modes[uid]}</code>", parse_mode=ParseMode.HTML, reply_markup=MENU_KB)
+        await update.message.reply_text(f"🔸 <b>Active Mode:</b> <code>{user_modes[uid]}</code>", parse_mode=ParseMode.HTML, reply_markup=MENU_KB)
         return
 
     if text == "Voice Reply: ON/OFF":
         user_voice_reply[uid] = not user_voice_reply.get(uid, False)
         status = "ON" if user_voice_reply[uid] else "OFF"
-        await update.message.reply_text(f"<b>Voice Reply:</b> <code>{status}</code>", parse_mode=ParseMode.HTML, reply_markup=MENU_KB)
+        await update.message.reply_text(f"🔸 <b>Voice Reply:</b> <code>{status}</code>", parse_mode=ParseMode.HTML, reply_markup=MENU_KB)
         return
 
     if text == "Live Market Pulse":
@@ -379,7 +397,7 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
             asyncio.to_thread(get_quick_stats, "EURUSD=X", "EUR/USD"),
             asyncio.to_thread(get_quick_stats, "BTC-USD", "BITCOIN (BTC/USD)"),
         )
-        msg = f"<b>LIVE MARKET PULSE</b>\n<code>━━━━━━━━━━━━━━━━━━</code>\n{g}\n\n{e}\n\n{b}"
+        msg = f"🔸 <b><code>LIVE MARKET PULSE</code></b>\n<code>━━━━━━━━━━━━━━━━━━</code>\n{g}\n\n{e}\n\n{b}"
         await update.message.reply_text(msg, parse_mode=ParseMode.HTML, reply_markup=MENU_KB)
         return
 
@@ -387,14 +405,14 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         events = await asyncio.to_thread(fetch_forex_factory_today)
         if not events:
             await update.message.reply_text(
-                "<b>FOREX FACTORY (TODAY)</b>\n<code>━━━━━━━━━━━━━━━━━━</code>\nAaj koi High/Medium USD news scheduled nahi hai.",
+                "🔸 <b><code>FOREX FACTORY (TODAY)</code></b>\n<code>━━━━━━━━━━━━━━━━━━</code>\nAaj koi High/Medium USD news scheduled nahi hai.",
                 parse_mode=ParseMode.HTML,
                 reply_markup=MENU_KB
             )
             return
-        lines = "\n".join([f"▸ <b>{e['time_str']}</b> | <code>{e['impact']}</code> — {e['title']}\n   <i>Fcst: {e['forecast']} | Prev: {e['previous']}</i>" for e in events])
+        lines = "\n".join([f"▸ <b><code>{e['time_str']}</code></b> | <code>{e['impact']}</code> — {e['title']}\n   <i>Fcst: {e['forecast']} | Prev: {e['previous']}</i>" for e in events])
         await update.message.reply_text(
-            f"<b>FOREX FACTORY — USD (RIYADH TIME)</b>\n<code>━━━━━━━━━━━━━━━━━━</code>\n{lines}",
+            f"🔸 <b><code>FOREX FACTORY — USD (RIYADH TIME)</code></b>\n<code>━━━━━━━━━━━━━━━━━━</code>\n{lines}",
             parse_mode=ParseMode.HTML,
             reply_markup=MENU_KB
         )
@@ -416,7 +434,7 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         if img_buf:
             await update.message.reply_photo(
                 photo=img_buf,
-                caption=f"<b>GENERATED</b>\n<i>{used_prompt[:180]}</i>",
+                caption=f"🔸 <b><code>GENERATED</code></b>\n<i>{used_prompt[:180]}</i>",
                 parse_mode=ParseMode.HTML,
                 reply_markup=MENU_KB
             )
@@ -433,7 +451,7 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         if chart_buf:
             await update.message.reply_photo(
                 photo=chart_buf,
-                caption=f"<b>{label} — 1H TECHNICAL CHART</b>",
+                caption=f"🔸 <b><code>{label} — 1H TECHNICAL CHART</code></b>",
                 parse_mode=ParseMode.HTML
             )
         analysis = await asyncio.to_thread(ask_aaybee, uid, f"{text}\nKey levels aur crisp trading plan batao.", stats, "deep" if user_modes.get(uid) == "Deep Think" else "fast")
@@ -467,7 +485,7 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     if spoken and spoken.strip():
         clean_spoken = spoken.strip()
-        await update.message.reply_text(f"<b>TRANSCRIPT</b>\n<i>{clean_spoken}</i>", parse_mode=ParseMode.HTML)
+        await update.message.reply_text(f"🔸 <b><code>TRANSCRIPT</code></b>\n<i>{clean_spoken}</i>", parse_mode=ParseMode.HTML)
         await process_user_prompt(update, context, clean_spoken)
     else:
         await update.message.reply_text("<code>Voice transcription limit reached.</code>", parse_mode=ParseMode.HTML)
