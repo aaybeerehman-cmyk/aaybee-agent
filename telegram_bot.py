@@ -23,6 +23,8 @@ user_histories = {}
 user_modes = {}
 user_voice_reply = {}
 
+ACTIVE_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+
 MENU_KB = ReplyKeyboardMarkup(
     [
         ["Gold Chart & Analysis", "Live Market Pulse"],
@@ -109,7 +111,7 @@ def generate_chart_and_stats(symbol: str = "GC=F", label: str = "Gold"):
         plt.close(fig)
         buf.seek(0)
 
-        stats = f"{label} | Price: {price} | 24H: {low_24}-{high_24} | EMA20: {ema_20} | EMA50: {ema_50} | Bias: {bias}"
+        stats = f"**{label}** | Price: **{price}** | 24H: {low_24} - {high_24} | EMA20: {ema_20} | EMA50: {ema_50} | Bias: **{bias}**"
         return buf, stats
     except Exception as e:
         return None, f"Chart error: {str(e)}"
@@ -142,6 +144,21 @@ def make_voice_note(text: str):
     except Exception:
         return None
 
+def generate_with_fallback(contents, config=None):
+    last_err = ""
+    for m in ACTIVE_MODELS:
+        try:
+            if config:
+                res = ai_client.models.generate_content(model=m, contents=contents, config=config)
+            else:
+                res = ai_client.models.generate_content(model=m, contents=contents)
+            if res and res.text:
+                return res.text, None
+        except Exception as e:
+            last_err = str(e)
+            continue
+    return None, last_err
+
 def ask_aaybee(user_id: int, prompt: str, extra_context: str = "") -> str:
     hist = user_histories.setdefault(user_id, [])
     full_prompt = f"{prompt}\n\n[Live Context]:\n{extra_context}" if extra_context else prompt
@@ -152,20 +169,17 @@ def ask_aaybee(user_id: int, prompt: str, extra_context: str = "") -> str:
         "User jis zuban mein baat kare (Roman Urdu, Urdu, English, Hindi, Arabic) usi zuban mein short, sharp aur direct jawab do. "
         "Key points aur numbers ko **double asterisks** mein likho. Default context Riyadh, Saudi Arabia."
     )
-    try:
-        res = ai_client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=hist[-8:],
-            config=types.GenerateContentConfig(
-                system_instruction=sys_prompt,
-                temperature=0.5
-            )
-        )
-        reply = res.text or "Koi jawab nahi mila."
+    cfg = types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.5)
+    reply, err = generate_with_fallback(hist[-8:], config=cfg)
+    if reply:
         hist.append(types.Content(role="model", parts=[types.Part.from_text(text=reply)]))
         return reply
-    except Exception as e:
-        return f"API Error: {str(e)}"
+    if "429" in err or "RESOURCE_EXHAUSTED" in err:
+        fallback_msg = "**Free Tier Daily Limit Reached**\n\nAI models ki aaj ki free limit poori ho gayi hai. Thori der baad try karein ya nayi API key lagayein."
+        if extra_context:
+            fallback_msg += f"\n\n**Live Data:**\n{extra_context}"
+        return fallback_msg
+    return f"Error: {err[:300]}"
 
 async def send_smart_reply(update: Update, uid: int, raw_text: str):
     html_text = format_highlighted_html(raw_text)
@@ -235,17 +249,16 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         sym = sym or "GC=F"
         label = label or "Gold (XAU/USD)"
         chart_buf, stats = await asyncio.to_thread(generate_chart_and_stats, sym, label)
-        analysis = await asyncio.to_thread(ask_aaybee, uid, f"{text}\nKey levels aur short trading plan batao.", stats)
         if chart_buf:
             await update.message.reply_photo(
                 photo=chart_buf,
                 caption=f"<b><code>{label} — 1H Chart</code></b>",
                 parse_mode=ParseMode.HTML
             )
+        analysis = await asyncio.to_thread(ask_aaybee, uid, f"{text}\nKey levels aur short trading plan batao.", stats)
         await send_smart_reply(update, uid, analysis)
         return
 
-    # Auto web search for fresh info / tasks
     extra = ""
     if any(k in t_low for k in ["news", "today", "aaj", "latest", "price", "weather", "rate", "search", "find", "batao", "kya hai"]):
         extra = await asyncio.to_thread(web_search, text)
@@ -261,22 +274,19 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     voice_file = await update.message.voice.get_file()
     audio_bytes = await voice_file.download_as_bytearray()
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
-    try:
-        res = ai_client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=[
-                "Transcribe ONLY the spoken words accurately in the original language.",
-                types.Part.from_bytes(data=bytes(audio_bytes), mime_type="audio/ogg")
-            ]
-        )
-        spoken = res.text.strip()
-        if not spoken:
-            await update.message.reply_text("Aawaz clear nahi thi, dobara bhejein.")
-            return
-        await update.message.reply_text(f"<b><code>Aapne kaha:</code></b> {spoken}", parse_mode=ParseMode.HTML)
-        await process_user_prompt(update, context, spoken)
-    except Exception as e:
-        await update.message.reply_text(f"Voice error: {str(e)}")
+    spoken, err = await asyncio.to_thread(
+        generate_with_fallback,
+        [
+            "Transcribe ONLY the spoken words accurately in the original language.",
+            types.Part.from_bytes(data=bytes(audio_bytes), mime_type="audio/ogg")
+        ]
+    )
+    if spoken and spoken.strip():
+        clean_spoken = spoken.strip()
+        await update.message.reply_text(f"<b><code>Aapne kaha:</code></b> {clean_spoken}", parse_mode=ParseMode.HTML)
+        await process_user_prompt(update, context, clean_spoken)
+    else:
+        await update.message.reply_text("Voice limit ya error — thori der baad try karein.")
 
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
@@ -284,14 +294,14 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     img_bytes = await photo_file.download_as_bytearray()
     caption = update.message.caption or "Is image/chart ka crisp analysis karo."
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
-    try:
-        res = ai_client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=[caption, types.Part.from_bytes(data=bytes(img_bytes), mime_type="image/jpeg")]
-        )
-        await send_smart_reply(update, uid, res.text or "Done.")
-    except Exception as e:
-        await update.message.reply_text(f"Photo error: {str(e)}")
+    reply, err = await asyncio.to_thread(
+        generate_with_fallback,
+        [caption, types.Part.from_bytes(data=bytes(img_bytes), mime_type="image/jpeg")]
+    )
+    if reply:
+        await send_smart_reply(update, uid, reply)
+    else:
+        await update.message.reply_text("Photo limit ya error — thori der baad try karein.")
 
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
