@@ -1,6 +1,8 @@
 import os
 import io
 import re
+import urllib.parse
+import urllib.request
 import asyncio
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -41,6 +43,25 @@ def web_search(query: str) -> str:
         return "\n".join([f"- {r.get('title')}: {r.get('body')}" for r in results]) if results else ""
     except Exception:
         return ""
+
+def generate_ai_image(prompt: str):
+    """Generates a free AI image without using Gemini quota."""
+    try:
+        # Clean prompt slightly and optimize via Gemini if available, else use directly
+        refined = prompt
+        eng_prompt, _ = generate_with_fallback(
+            f"Convert this image request into a concise, high-quality English image generation prompt (ONLY the prompt, no extra words): {prompt}"
+        )
+        if eng_prompt and len(eng_prompt.strip()) > 3:
+            refined = eng_prompt.strip().strip('"').strip("'")
+
+        encoded = urllib.parse.quote(refined)
+        url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=35) as resp:
+            return io.BytesIO(resp.read()), refined
+    except Exception as e:
+        return None, str(e)
 
 def detect_symbol(text: str):
     t = text.lower()
@@ -200,8 +221,9 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     user_voice_reply[uid] = False
     await update.message.reply_text(
-        "<b><code>Aaybee (AB) Fast Mode Online</code></b>\n"
-        "Voice Reply ab default <b>OFF</b> hai (fast response ke liye). Zaroorat ho to button se ON karein.",
+        "<b><code>Aaybee (AB) Online — Images + Charts + Voice</code></b>\n"
+        "Image banane ke liye likhein: <i>\"ek billi ki image banao\"</i>\n"
+        "Voice Reply ab default <b>OFF</b> hai (fast response ke liye).",
         parse_mode=ParseMode.HTML,
         reply_markup=MENU_KB
     )
@@ -244,6 +266,23 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_smart_reply(update, uid, explanation)
         return
 
+    # 1. Image Generation Trigger
+    img_keywords = ["image banao", "image bnao", "tasveer banao", "tasveer bnao", "photo banao", "photo bnao", "pic banao", "generate image", "create image", "draw ", "make an image", "picture banao"]
+    if any(k in t_low for k in img_keywords):
+        await update.message.reply_text("<b><code>Image ban rahi hai, 5-10 seconds...</code></b>", parse_mode=ParseMode.HTML)
+        img_buf, used_prompt = await asyncio.to_thread(generate_ai_image, text)
+        if img_buf:
+            await update.message.reply_photo(
+                photo=img_buf,
+                caption=f"<b><code>Generated:</code></b> {used_prompt[:200]}",
+                parse_mode=ParseMode.HTML,
+                reply_markup=MENU_KB
+            )
+        else:
+            await update.message.reply_text(f"Image generate nahi ho saki: {used_prompt[:200]}", reply_markup=MENU_KB)
+        return
+
+    # 2. Trading Chart Trigger
     sym, label = detect_symbol(text)
     if text == "Gold Chart & Analysis" or (sym and any(w in t_low for w in ["chart", "trade", "analysis", "buy", "sell", "setup", "price", "news", "gold", "btc", "eur"])):
         sym = sym or "GC=F"
@@ -259,6 +298,7 @@ async def process_user_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_smart_reply(update, uid, analysis)
         return
 
+    # 3. Auto Web Search + Normal Chat
     extra = ""
     if any(k in t_low for k in ["news", "today", "aaj", "latest", "price", "weather", "rate", "search", "find", "batao", "kya hai"]):
         extra = await asyncio.to_thread(web_search, text)
